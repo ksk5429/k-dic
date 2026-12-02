@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pykdic-gui"
+dynamic = ["version"]
+description = "K-DIC desktop application: the k-dic.exe shell (Acquire, Analyse, Help) around the pykdic engine"
+readme = "README.md"
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
+authors = [{ name = "Kyeong-Sun Kim" }]
+requires-python = ">=3.12"
+# Versions are pinned by packaging/requirements-gui.lock (lane PKG); pykdic never imports kdic_gui.
+dependencies = [
+    "pykdic",
+    "PySide6-Essentials",
+    "pyqtgraph",
+]
+
+[project.scripts]
+kdic-gui = "kdic_gui.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "kdic_gui.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+xfail_strict = true
+markers = [
+    "gui: drives a GUI program",
+    "slow: over 30 s",
+    "engine: calls the real kdic engine (lane GUI, spec 002 T002)",
+    "raw: uses the two commissioning ARWs by path and sha256 (T002)",
+    "subprocess: kills a GUI process mid-run (T002)",
+]

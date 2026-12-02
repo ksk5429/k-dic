@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kdic-acquire"
+version = "0.1.0.dev0"
+description = "K-DIC acquisition core: device plug-ins, run lifecycle, host and DAQ clocks, sealed write-once records"
+# The long description ships in the frozen K-DIC bundle (METADATA), so it names no path of the lab or of a
+# build machine (lead ruling 2026-10-27); README.md stays for developers.
+readme = { text = "The acquisition core of the K-DIC desktop application: device plug-ins on one entry point, the run lifecycle, host and DAQ clocks, and sealed write-once records. See README.md in the source tree.", content-type = "text/plain" }
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
+authors = [{ name = "Kyeong-Sun Kim" }]
+requires-python = ">=3.12"
+# The core (registry, plan, gate, clock, record, run) uses the standard library only. numpy is used by the fakes
+# (speckle images, fake DAQ samples) and by the NI backend, which reads int16 arrays through nidaqmx.
+dependencies = [
+    "numpy==2.5.4",
+]
+
+[project.optional-dependencies]
+# The NI USB-6212 backend (D-59c). The NI-DAQmx driver itself is installed separately on each lab PC.
+ni = ["nidaqmx==1.6.0"]
+# The Sony a7 II plug-in (WPD route through comtypes, Windows only).
+sony = ["comtypes==1.4.17"]
+
+[project.scripts]
+kdic-acquire = "kdic_acquire.cli:main"
+
+# One entry-point group for every device backend (D-59a: "every device backend is its own small plug-in on one
+# entry point"). Each entry is a zero-argument callable that returns a kdic_acquire.devices.BackendInfo.
+[project.entry-points."kdic_acquire.backends"]
+fake_camera = "kdic_acquire.fakes.camera:backend_info"
+fake_daq = "kdic_acquire.fakes.daq:backend_info"
+ni_usb6212 = "kdic_acquire.ni.usb6212:backend_info"
+sony_a7ii = "kdic_acquire.sony.a7ii:backend_info"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+xfail_strict = true
+markers = [
+    "hardware: needs the real NI USB-6212 (Dev1); read-only; run only on request",
+    "slow: over 30 s",
+    "lab_records: reads the lab PC's sealed bench records under F:/RESEARCH/raw_data; the lab PC's own tier runs it (-m lab_records; lead ruling 102)",
+    "data: reads real images (the 11 Nov 2026 demo records; X2-GLARE); such a test is a lab_records test too",
+]
+addopts = "-m 'not hardware and not lab_records'"

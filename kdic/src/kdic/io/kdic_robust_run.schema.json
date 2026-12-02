@@ -1,0 +1,334 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://k-dic.invalid/contracts/kdic_robust_run.schema.json",
+ "title": "kdic-robust-run/1: the robust profile's record in a run folder (robust.json) and the meta of robust.npz (kdic-robust-run-arrays/1)",
+ "description": "Written by kdic.robust.summary.write (TRAIN8 unit RQ8 (c), (d); D-166) into the run folder of every run under the robust profile, after the result files: robust.json is the result's blocks['robust'] without its arrays, plus the run's head (run_id, result_digest, release_identity()); robust.npz holds the arrays (rung int8, subset int16, agree float64, each frames x points) and meta_json, this contract's second kind. A strict run writes neither. Readers: k-dic strain (commands/_strain_robust.py: the profile and the result digest), the window and the report, which read the run folder. One $defs entry per kind; the document's 'schema' field names its kind. The flag, status and rung names are the code's (kdic.status.Flag, kdic.status.Status, kdic.robust.ladder.RUNGS; a test pins them). Status: written by TRAIN9 unit T9-TESTS (2026-11-16; PENDING_FIXES ruling 247 (e)1) from the writer's code and five run folders made from kdic/tests' helpers; the text approved by the lead (ruling 282 (b), T9-TESTS Q3). Two optional fields added by unit T9-TESTS-F (ruling 282 (b)): frames[*].light_change (T9-SHADOW) and noise.stopped_attempt (T9-REAL, G9); a robust.json without them still validates. A third optional field added by unit T9-TESTS-F2 (ruling 284 (b)): noise.pair_estimate (T9-REAL-F, G14); a robust.json without it still validates. An optional key added by unit T9-NOISE-WIRE (ruling 286 (b)): noise.pair_estimate.subset (T9-NOISE-F; $defs/pair_subset); a pair_estimate without it still validates.",
+ "oneOf": [
+  {"$ref": "#/$defs/robust_run"},
+  {"$ref": "#/$defs/robust_arrays_meta"}
+ ],
+ "$defs": {
+  "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+  "count": {"type": "integer", "minimum": 0},
+  "share": {"type": "number", "minimum": 0, "maximum": 1},
+  "number_or_null": {"type": ["number", "null"]},
+  "text": {"type": "string", "minLength": 1},
+  "text_or_null": {"type": ["string", "null"], "minLength": 1},
+  "rung_names": {
+   "const": ["the run's own solve", "neighbours", "larger subset", "coarse search", "reference update",
+             "relaxed acceptance", "coarse search, relaxed acceptance"]
+  },
+  "rung_name": {"enum": ["the run's own solve", "neighbours", "larger subset", "coarse search", "reference update",
+                         "relaxed acceptance", "coarse search, relaxed acceptance"]},
+  "flag_counts": {
+   "type": "object",
+   "propertyNames": {"enum": ["REDUCED_WINDOW", "REDUCED_ORDER", "RETRY_USED", "GUIDE_FAR", "SATURATED", "LOW_ZNCC_INFO",
+                              "RECOVERED", "JUMP", "SEED_DOUBTFUL", "SPARSE_PATTERN", "ADAPTED_SUBSET",
+                              "KEPT_LOW_QUALITY", "HIGH_UNCERTAINTY", "REBUILT_CHANNELS", "OCCLUDED",
+                              "OFF_CENTRE_WINDOW"]},
+   "additionalProperties": {"type": "integer", "minimum": 1}
+  },
+  "status_counts": {
+   "type": "object",
+   "propertyNames": {"enum": ["CONVERGED", "MAX_ITER", "DIVERGED", "FLAT", "SINGULAR", "DEGENERATE", "OUT_OF_BOUNDS",
+                              "REJECTED_NOISE", "DISCONTINUITY", "NAN_INPUT", "NOT_REACHED", "MASKED"]},
+   "additionalProperties": {"type": "integer", "minimum": 1}
+  },
+  "rung_counts": {
+   "type": "object",
+   "propertyNames": {"$ref": "#/$defs/rung_name"},
+   "additionalProperties": {"type": "integer", "minimum": 1}
+  },
+  "release": {
+   "type": "object",
+   "required": ["name", "label", "version", "code_identity", "verification"],
+   "additionalProperties": false,
+   "properties": {
+    "name": {"$ref": "#/$defs/text"}, "label": {"$ref": "#/$defs/text"}, "version": {"$ref": "#/$defs/text"},
+    "code_identity": {"$ref": "#/$defs/text"}, "verification": {"$ref": "#/$defs/text"}
+   }
+  },
+  "preflight": {
+   "description": "What the preflight found in the images and chose (kdic.robust.preflight.at_start); found and chosen are null for a series of one path or array, where no preflight runs. Each change is one setting the profile moved, with its reason.",
+   "type": "object",
+   "required": ["found", "chosen", "changes", "error", "advice"],
+   "additionalProperties": false,
+   "properties": {
+    "found": {"type": ["object", "null"]},
+    "chosen": {"type": ["object", "null"]},
+    "changes": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": ["field", "from", "to", "why"],
+      "properties": {"field": {"$ref": "#/$defs/text"}, "why": {"$ref": "#/$defs/text"}}
+     }
+    },
+    "error": {"$ref": "#/$defs/text_or_null"},
+    "advice": {"type": "array", "items": {"$ref": "#/$defs/text"}}
+   }
+  },
+  "attempt": {
+   "description": "One run-level solve: 'solved' ends the list; 'refused' and 'stopped' carry the reason and the engine's last line.",
+   "type": "object",
+   "required": ["attempt", "outcome"],
+   "additionalProperties": false,
+   "properties": {
+    "attempt": {"$ref": "#/$defs/text"},
+    "outcome": {"enum": ["solved", "refused", "stopped"]},
+    "reason": {"$ref": "#/$defs/text"},
+    "detail": {"type": "string"}
+   },
+   "if": {"properties": {"outcome": {"enum": ["refused", "stopped"]}}},
+   "then": {"required": ["reason", "detail"]}
+  },
+  "rung_try": {
+   "description": "One rung the ladder tried on a frame (kdic.robust.ladder.climb), or the reference update of run._frames (with planned, reference and solved_again_against), or the relaxed points given back (rung 'relaxed acceptance', gained negative).",
+   "type": "object",
+   "required": ["rung", "name", "subset", "gained"],
+   "additionalProperties": false,
+   "properties": {
+    "rung": {"type": "integer", "minimum": 0, "maximum": 6},
+    "name": {"$ref": "#/$defs/text"},
+    "subset": {"$ref": "#/$defs/count"},
+    "gained": {"type": "integer"},
+    "refused": {"$ref": "#/$defs/text"},
+    "planned": {"type": "integer"},
+    "reference": {"type": "integer"},
+    "solved_again_against": {"type": "array", "items": {"type": "integer"}}
+   }
+  },
+  "light_change": {
+   "description": "Optional (T9-TESTS-F, ruling 282 (b)): the light check of one photo against the reference (kdic.robust.light_change.LightChange.to_dict(), TRAIN9 unit T9-SHADOW; written on every photo by kdic.robust.photos, T9-REAL-F). largest_change is the largest relative change of the light ratio across one subset, ratio_low and ratio_high the ratio's 5th and 95th percentiles over the region, at the (x, y) px of the largest change in the reference, all null when the images could not be compared; size the subset in px it was measured at; changed whether largest_change reached threshold.",
+   "type": "object",
+   "required": ["largest_change", "ratio_low", "ratio_high", "at", "size", "threshold", "changed"],
+   "additionalProperties": false,
+   "properties": {
+    "largest_change": {"type": ["number", "null"], "minimum": 0},
+    "ratio_low": {"$ref": "#/$defs/number_or_null"},
+    "ratio_high": {"$ref": "#/$defs/number_or_null"},
+    "at": {"oneOf": [{"type": "null"}, {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}}]},
+    "size": {"$ref": "#/$defs/count"},
+    "threshold": {"type": "number", "minimum": 0},
+    "changed": {"type": "boolean"}
+   },
+   "if": {"properties": {"largest_change": {"type": "null"}}},
+   "then": {"properties": {"ratio_low": {"type": "null"}, "ratio_high": {"type": "null"}, "at": {"type": "null"},
+                           "changed": {"const": false}}}
+  },
+  "point_indices": {"type": "array", "uniqueItems": true, "items": {"type": "integer", "minimum": 0}},
+  "stopped_photo": {
+   "description": "One photo of the stopped solve (kdic.robust.noise_choice.photo_points): its 1-based number, its points, the indices of the points it lost by status name (never CONVERGED) and of the points it kept with JUMP.",
+   "type": "object",
+   "required": ["photo", "points", "lost", "jump"],
+   "additionalProperties": false,
+   "properties": {
+    "photo": {"type": "integer", "minimum": 1},
+    "points": {"type": "integer", "minimum": 1},
+    "lost": {
+     "type": "object",
+     "propertyNames": {"allOf": [{"$ref": "#/$defs/status_counts/propertyNames"}, {"not": {"const": "CONVERGED"}}]},
+     "additionalProperties": {"$ref": "#/$defs/point_indices", "minItems": 1}
+    },
+    "jump": {"$ref": "#/$defs/point_indices"}
+   }
+  },
+  "stopped_attempt": {
+   "description": "Optional (T9-TESTS-F, ruling 282 (b)): the solve stopped under a stated noise, point by point (TRAIN9 unit T9-REAL, gap G9, ruling 264 (c); kdic.robust.noise_choice.Noise.set_aside), present only when the stated noise was set aside: the attempt's name, its settings_id (null when not told), every photo it saw, and final (noise_choice.stopped_counts: what the final result holds at those point results), present only when the final result has the stopped solve's lattice.",
+   "type": "object",
+   "required": ["attempt", "settings_id", "photos"],
+   "additionalProperties": false,
+   "properties": {
+    "attempt": {"$ref": "#/$defs/text"},
+    "settings_id": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
+    "photos": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/stopped_photo"}},
+    "final": {
+     "type": "object",
+     "required": ["point_results", "with_a_mark", "without_a_mark", "no_value"],
+     "additionalProperties": false,
+     "properties": {"point_results": {"$ref": "#/$defs/count"}, "with_a_mark": {"$ref": "#/$defs/count"},
+                    "without_a_mark": {"$ref": "#/$defs/count"}, "no_value": {"$ref": "#/$defs/count"}}
+    }
+   }
+  },
+  "pair_estimate": {
+   "description": "Optional (T9-TESTS-F2, ruling 284 (b)): the first pair's noise check of a run without static images (TRAIN9 unit T9-REAL-F, gap G14; kdic.robust.noise_choice.pair_record, put in the noise record by noise_choice.Noise.adopt). pair the two photos read (0 the reference, 1 photo 1); points the pair's converged points read, typical_points those within a factor 2 of the median subset's residual; residual_ratio that median residual over the noise the single-image estimate predicts; rho_max the largest |autocorrelation| of the residuals between pixels and rho_lag_1 its value at lag 1 px along x and y; sigma_gl the noise the pair gives and single_image_sigma_gl the single-image estimate's, in grey levels; used whether the run adopted the pair's correlated noise; why the plain sentence; method how it was read. The numbers are null when the pair was not solved or kept too few points (non-finite numbers are written as null). subset (optional, T9-NOISE-WIRE, ruling 286 (b); $defs/pair_subset) only when the pair's noise chose a larger subset for the later solves.",
+   "type": "object",
+   "required": ["pair", "points", "typical_points", "residual_ratio", "rho_max", "rho_lag_1", "sigma_gl",
+                "single_image_sigma_gl", "used", "why", "method"],
+   "additionalProperties": false,
+   "properties": {
+    "pair": {"const": [0, 1]},
+    "points": {"$ref": "#/$defs/count"},
+    "typical_points": {"$ref": "#/$defs/count"},
+    "residual_ratio": {"type": ["number", "null"], "minimum": 0},
+    "rho_max": {"type": ["number", "null"], "minimum": 0},
+    "rho_lag_1": {
+     "oneOf": [
+      {"type": "null"},
+      {"type": "object", "required": ["x", "y"], "additionalProperties": false,
+       "properties": {"x": {"$ref": "#/$defs/number_or_null"}, "y": {"$ref": "#/$defs/number_or_null"}}}
+     ]
+    },
+    "sigma_gl": {"type": ["number", "null"], "minimum": 0},
+    "single_image_sigma_gl": {"type": ["number", "null"], "minimum": 0},
+    "used": {"type": "boolean"},
+    "why": {"$ref": "#/$defs/text"},
+    "method": {"$ref": "#/$defs/text"},
+    "subset": {"$ref": "#/$defs/pair_subset"}
+   }
+  },
+  "pair_subset": {
+   "description": "Optional key 'subset' of pair_estimate (T9-NOISE-WIRE, ruling 286 (b)): the subset of the solves after the first pair's check chose its correlated noise, G5's rule read again under that noise (TRAIN9 unit T9-NOISE-F; kdic.robust.preflight.pair_subset, put in the pair's record by noise_choice.Noise.adopt). from the preflight's subset and to the subset the later solves take, in px; step the default lattice of to, ceil(S / 3) px, or null when the user set the step; why the plain sentence; noise the measure (kdic.robust.preflight_measure.random_error under the pair's model: sigma_i_gl in grey levels, by_size the median predicted random error in px by subset size, size, reached, target_px, method), null with error when the reference could not be measured again (to then equals from).",
+   "type": "object",
+   "required": ["from", "to", "step", "why", "noise"],
+   "additionalProperties": false,
+   "properties": {
+    "from": {"type": "integer", "minimum": 1},
+    "to": {"type": "integer", "minimum": 1},
+    "step": {"type": ["integer", "null"], "minimum": 1},
+    "why": {"$ref": "#/$defs/text"},
+    "error": {"$ref": "#/$defs/text"},
+    "noise": {
+     "oneOf": [
+      {"type": "null"},
+      {"type": "object", "required": ["sigma_i_gl", "by_size", "size", "reached", "target_px", "method"],
+       "additionalProperties": false,
+       "properties": {
+        "sigma_i_gl": {"type": ["number", "null"], "minimum": 0},
+        "by_size": {"type": "array", "items": {"type": "array", "minItems": 2, "maxItems": 2,
+                    "prefixItems": [{"type": "integer", "minimum": 1}, {"type": ["number", "null"], "minimum": 0}]}},
+        "size": {"type": ["integer", "null"], "minimum": 1},
+        "reached": {"type": "boolean"},
+        "target_px": {"type": "number", "exclusiveMinimum": 0},
+        "method": {"$ref": "#/$defs/text"}
+       }}
+     ]
+    }
+   }
+  },
+  "frame_record": {
+   "description": "One frame after its ladder (kdic.robust.summary.frame_record): frame is 1-based; kept_by_the_run the points the run's own solve kept, kept those holding a value after the ladder; a frame with no value carries the plain sentence; ambiguity and carried come from a repeating pattern (kdic.robust.ambiguity); light_change is optional (T9-SHADOW).",
+   "type": "object",
+   "required": ["frame", "image", "points", "kept_by_the_run", "kept", "share", "field", "rungs", "by_rung", "flags",
+                "lost", "marks", "given_back"],
+   "additionalProperties": false,
+   "properties": {
+    "frame": {"type": "integer", "minimum": 1},
+    "image": {"$ref": "#/$defs/text"},
+    "points": {"type": "integer", "minimum": 1},
+    "kept_by_the_run": {"$ref": "#/$defs/count"},
+    "kept": {"$ref": "#/$defs/count"},
+    "share": {"$ref": "#/$defs/share"},
+    "field": {"type": "boolean"},
+    "rungs": {"type": "array", "items": {"$ref": "#/$defs/rung_try"}},
+    "by_rung": {"$ref": "#/$defs/rung_counts"},
+    "flags": {"$ref": "#/$defs/flag_counts"},
+    "lost": {"$ref": "#/$defs/status_counts"},
+    "marks": {"type": "array", "items": {"$ref": "#/$defs/text"}},
+    "given_back": {"$ref": "#/$defs/count"},
+    "sentence": {"$ref": "#/$defs/text"},
+    "light_change": {"$ref": "#/$defs/light_change"},
+    "ambiguity": {
+     "type": "object",
+     "required": ["state", "period_px", "depth", "sigma_floor_px", "offset_px", "agreed", "given_back"],
+     "properties": {"state": {"type": ["string", "null"]}, "ambiguous_points": {"$ref": "#/$defs/count"}}
+    },
+    "carried": {
+     "type": "object",
+     "required": ["points", "floor_px_min", "floor_px_max"],
+     "additionalProperties": false,
+     "properties": {"points": {"type": "integer", "minimum": 1}, "floor_px_min": {"$ref": "#/$defs/number_or_null"},
+                    "floor_px_max": {"$ref": "#/$defs/number_or_null"}}
+    }
+   },
+   "if": {"properties": {"kept": {"const": 0}}},
+   "then": {"required": ["sentence"], "properties": {"field": {"const": false}}},
+   "else": {"properties": {"field": {"const": true}}}
+  },
+  "noise": {
+   "description": "Which noise the values stand on (kdic.robust.noise_choice.record): 'stated' or the engine's own estimate, 'own', and why a stated noise was set aside; crack_test_refused when the crack test refused points under a stated noise; stopped_attempt (optional) only beside a stated noise set aside; pair_estimate (optional) the first pair's noise check (T9-REAL-F, G14).",
+   "type": "object",
+   "required": ["stated", "stated_kind", "used", "set_aside_because"],
+   "additionalProperties": false,
+   "properties": {
+    "stated": {"type": "boolean"},
+    "stated_kind": {"$ref": "#/$defs/text_or_null"},
+    "used": {"enum": ["stated", "own"]},
+    "set_aside_because": {"$ref": "#/$defs/text_or_null"},
+    "crack_test_refused": {"type": "object"},
+    "stopped_attempt": {"$ref": "#/$defs/stopped_attempt"},
+    "pair_estimate": {"$ref": "#/$defs/pair_estimate"}
+   },
+   "if": {"required": ["stopped_attempt"]},
+   "then": {"properties": {"stated": {"const": true}, "used": {"const": "own"}, "set_aside_because": {"$ref": "#/$defs/text"}}}
+  },
+  "summary": {
+   "description": "The run's summary (kdic.robust.summary.summarise): the counts over the frames and the plain lines k-dic analyse prints.",
+   "type": "object",
+   "required": ["frames", "frames_with_field", "points", "share_kept", "share_kept_by_the_run", "least_share",
+                "least_frame", "flagged", "warned", "information", "lost", "by_rung", "changed", "lines"],
+   "additionalProperties": false,
+   "properties": {
+    "frames": {"type": "integer", "minimum": 1},
+    "frames_with_field": {"$ref": "#/$defs/count"},
+    "points": {"type": "integer", "minimum": 1},
+    "share_kept": {"$ref": "#/$defs/share"},
+    "share_kept_by_the_run": {"$ref": "#/$defs/share"},
+    "least_share": {"$ref": "#/$defs/share"},
+    "least_frame": {"type": "integer", "minimum": 1},
+    "flagged": {"$ref": "#/$defs/flag_counts"},
+    "warned": {"$ref": "#/$defs/flag_counts"},
+    "information": {"$ref": "#/$defs/flag_counts"},
+    "lost": {"$ref": "#/$defs/status_counts"},
+    "by_rung": {"$ref": "#/$defs/rung_counts"},
+    "changed": {"type": "array", "items": {"$ref": "#/$defs/text"}},
+    "lines": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/text"}}
+   }
+  },
+  "robust_run": {
+   "description": "robust.json (kdic-robust-run/1): the record of a run under the robust profile and the run's head.",
+   "type": "object",
+   "required": ["schema", "profile", "options", "requested_settings_id", "settings_id", "preflight", "attempts", "rungs",
+                "frames", "noise", "filled", "summary", "run_id", "result_digest", "release"],
+   "additionalProperties": false,
+   "properties": {
+    "schema": {"const": "kdic-robust-run/1"},
+    "profile": {"const": "robust"},
+    "options": {
+     "description": "kdic.robust.profile.RobustOptions.to_dict(): the profile's numbers.",
+     "type": "object", "minProperties": 1,
+     "additionalProperties": {"type": ["number", "array"], "items": {"type": "number"}}
+    },
+    "requested_settings_id": {"$ref": "#/$defs/sha256"},
+    "settings_id": {"$ref": "#/$defs/sha256"},
+    "preflight": {"$ref": "#/$defs/preflight"},
+    "attempts": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/attempt"}},
+    "rungs": {"$ref": "#/$defs/rung_names"},
+    "frames": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/frame_record"}},
+    "noise": {"$ref": "#/$defs/noise"},
+    "filled": {
+     "description": "The sentences of the settings the profile filled in because the user's settings left them unset (unit T8-ENTRY).",
+     "type": "array", "items": {"$ref": "#/$defs/text"}
+    },
+    "summary": {"$ref": "#/$defs/summary"},
+    "run_id": {"$ref": "#/$defs/text"},
+    "result_digest": {"$ref": "#/$defs/sha256"},
+    "release": {"$ref": "#/$defs/release"}
+   }
+  },
+  "robust_arrays_meta": {
+   "description": "meta_json of robust.npz (kdic-robust-run-arrays/1): the run's head and the rung names that the int8 rung array indexes.",
+   "type": "object",
+   "required": ["schema", "run_id", "result_digest", "release", "rungs"],
+   "additionalProperties": false,
+   "properties": {
+    "schema": {"const": "kdic-robust-run-arrays/1"},
+    "run_id": {"$ref": "#/$defs/text"},
+    "result_digest": {"$ref": "#/$defs/sha256"},
+    "release": {"$ref": "#/$defs/release"},
+    "rungs": {"$ref": "#/$defs/rung_names"}
+   }
+  }
+ }
+}

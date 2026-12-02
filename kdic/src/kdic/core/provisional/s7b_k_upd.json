@@ -1,0 +1,29 @@
+{
+ "schema": "kdic-provisional-k-upd/1",
+ "id": "S7b.k_upd",
+ "state": "PROVISIONAL",
+ "value": 1.3,
+ "min_fraction": 0.95,
+ "label": "PROVISIONAL k_upd of the automatic reference update (2026-10-28): KR-050's proposed values, checked against theory and kept unchanged by the second calibration run on synthetic images (2026-11-28); not checked on real photos in Lab Release 1.0; core/reference_schedule.py reads this file",
+ "basis": "KR-050 [prop] (KDIC_REQUIREMENTS.md:593): the reference is updated when the median znssd_ratio of the accepted guide nodes exceeds k_upd = 1.3 or their accepted fraction falls below 0.95 of the previous frame's; a fixed ZNCC 0.75 trigger only when no noise estimate exists. Theory check (no K-DIC output): under the correct-registration null of validation/criteria/provisional/s6_k_acc.json, r = ZNSSD/ZNSSD0 ~ chi2(nu)/nu with nu = N/(c_rho c_h) = 81/1.9733 = 41.05 at S = 9 (c_rho = 1.48, c_h = 4/3, as that file). An accepted guide node is a draw of r below the PROVISIONAL k_acc 1.83. The median of M accepted nodes (the upper middle order statistic for even M) is at or below x with probability P(Bin(M, F(x)) >= floor(M/2) + 1), F the truncated cdf; its 0.999 quantile is 1.0734 at M = 100, below k_upd = 1.3, and 1.3 is below k_acc = 1.83. So at a correct registration the ratio trigger fires with probability below 1e-3 per frame once M >= M_min = 11 (M = 10 gives 1.3057, M = 9 1.2863: the even-M quantile is the larger, so 11 is the least M from which on every quantile stays at or below 1.3); a frame with fewer accepted guide nodes is recorded with that count in the trigger block. The trigger therefore fires only on decorrelation beyond the noise. Larger subsets give larger nu and a smaller quantile.",
+ "derivation": {
+  "subset_size": 9,
+  "n_pixels": 81,
+  "c_rho": 1.48,
+  "c_h": 1.3333333333333333,
+  "k_acc": "validation/criteria/provisional/s6_k_acc.json (PROVISIONAL 1.83), the truncation of accepted nodes",
+  "alpha": 0.001,
+  "m": 100,
+  "quantile_at_m": 1.0734,
+  "m_min": 11,
+  "quantile": "scipy.optimize.brentq on scipy.stats.binom.sf(M // 2, M, F(x)) = 1 - alpha, F(x) = chi2.cdf(x nu, nu) / chi2.cdf(k_acc nu, nu), nu = n_pixels / (c_rho c_h)"
+ },
+ "fallback": {
+  "rule": "zncc",
+  "tau": 0.75,
+  "when": "no noise estimate exists for the pair (the noise document is not available): the trigger fires when the median ZNCC of the converged guide nodes before acceptance (accepted, or rejected by S6's fixed ZNCC >= 0.9) is below tau = 0.75, a frame with no converged guide node fires as well, and the fraction clause stays in force; recorded as 'fallback trigger: no noise estimate' (KR-050 :593, GeoPIV-RG; lead ruling 51 1.2 (c), ruling 58 1.24 (b))"
+ },
+ "guard": "plan mutation 15 (B1 rule) as S6's k_acc: KR-050's [prop] values with a theory check made before any K-DIC run of the automatic update, never adjusted after looking at a K-DIC output (D-16, D-17, D-22; ARCH 7.7); no test row and no pre-gate run was used",
+ "written_by": "plan S7b track K (R2 builder), 2026-10-28",
+ "replaced_by": "not replaced in Lab Release 1.0"
+}

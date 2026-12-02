@@ -1,0 +1,17 @@
+{
+ "schema": "kdic-provisional-kappa-bootstrap/1",
+ "id": "S8.kappa_bootstrap",
+ "state": "PROVISIONAL",
+ "n_boot": 1000,
+ "ci_level": 0.95,
+ "label": "PROVISIONAL bootstrap constants of kappa's block-bootstrap CI (plan S8 track A, A3; lead ruling 51 1.8 (b), 2026-10-29): theory only; kdic.metrology.calibration reads them until plan S5.5a freezes validation/criteria/frozen/defaults_v0.1.json, which replaces this file",
+ "basis": "ci_level is KR text: KR-222 asks for 'a 95 % block-bootstrap CI' (KR:1729 on main), so 0.95. n_boot is an algorithm constant [prop], set in round 1 before any K-DIC result (plan S8 rule 7; S7B:1696-1697 states the rule for algorithm constants): at n_boot = 1000 resamples the Monte Carlo standard error of the level of a 2.5 % quantile is sqrt(0.025 x 0.975 / 1000) = 0.0049, about 0.5 % of level (binomial standard error of an empirical quantile's coverage) [theory]. The CI's ends are the 2.5 % and 97.5 % empirical quantiles of the n_boot block-bootstrap ratios.",
+ "derivation": {
+  "tail": 0.025,
+  "n_boot": 1000,
+  "mc_se_of_tail_level": "sqrt(tail * (1 - tail) / n_boot) = 0.00494"
+ },
+ "guard": "set from KR text and theory before any K-DIC result, never adjusted after looking at a K-DIC output (D-16, D-17, D-22; ARCH 7.7); the values are round 1's (lane/S8a f49f6f13), moved out of the code unchanged",
+ "written_by": "plan S8 track A builder, 2026-10-29 (ruling 51 A-c)",
+ "replaced_by": "validation/criteria/frozen/defaults_v0.1.json (plan S5.5a)"
+}

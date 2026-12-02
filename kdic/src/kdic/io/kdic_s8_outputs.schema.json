@@ -1,0 +1,810 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://k-dic.invalid/contracts/kdic-s8-outputs.schema.json",
+  "title": "kdic S8 output documents: kdic-noise-floor/1, kdic-calibration/1, kdic-bias/1, kdic-strain-sigma/1, kdic-vsg-study/1 and /2, kdic-gauges/1, kdic-pretest/1, kdic-budget/1 and the run-folder sidecar kdic-gradient-covariance/1 (plans/S8_S9_TRACKS.md section 1, 'Output contracts'; STAGE_B_SEAMS C2), and the strain folder's kdic-strain/1 and kdic-strain-derived/1 (lead ruling 51 1.9 (c))",
+  "description": "One $defs entry per kind; the root dispatches on 'schema'. Written by the S8 I0 agent from the fields that plan sections 1 and 3 name; approved by the lead as the contracts' owner before any builder starts, and changed only by the lead (plans/logs/S89_NOTES.md; plan section 8 item 30). A test input only: jsonschema is not a kdic runtime dependency, so at runtime metrology.floors_io.check_document checks the same required keys, types, enums and 'schema' string by hand, with the same verdict on the example documents of kdic_s8_outputs_examples.json (track A, A0). Common rules: every document is strict JSON (json.dumps with allow_nan=False, sorted keys); a value that is not computed is null with its reason, never absent and never NaN; an S8 output folder holds '<file>.json', arrays through io/schema.save_npz, and manifest.json written last; a document derived from a run folder names it in 'run' (run_id, result_digest, manifest_sha256), and every document carries the 'release' block of kdic.release.release_identity(). The three npz kinds (kdic-strain-sigma/1 in strain_sigma.npz, kdic-gradient-covariance/1 in gradient_covariance.npz, kdic-strain-derived/1 in strain_derived.npz) are the npz's 'meta_json' member, whose 'arrays' map lists the arrays the npz holds. File names (STAGE_B_SEAMS C2): floor.json, calibration.json, bias.json, strain_sigma.npz, vsg_study.json, gauges.json, pretest.json, budget.json, gradient_covariance.npz, strain.json, strain_derived.npz. Keys are fixed: any other key is refused. Lead, 2026-10-29 (ruling 51 1.9 (c), item SC-1): kdic-strain/1 and kdic-strain-derived/1 added from plan section 1's strain folder; A0's package copy kdic/src/kdic/io/kdic_s8_outputs.schema.json changes in the same commit (ruling 51 1.8 (a)); announced in plans/logs/S89_NOTES.md. Lead, 2026-10-29 (ruling 58 1.29 (e), item SC-2): kdic-vsg-study/1's 'selected' is null or the selected setting with its verdict ($defs vsg_selected); A0's package copy changes in the same commit; announced in plans/logs/S89_NOTES.md. Lane VSG-CONTRACT, 2026-11-04 (lead rulings 105 (g) and 112 (d), which give the study's contract to its owner; spec 004's VSG-study amendment, D-119, FR-049): kdic-vsg-study/2 ($defs vsg_study_2, vsg_record) adds the strain measure, the record class, the two factors of the row verdicts and each cut's start_px; kdic-vsg-study/1 is unchanged and stays readable; A0's package copy changes in the same commit.",
+  "type": "object",
+  "required": ["schema"],
+  "properties": {
+    "schema": {"enum": ["kdic-noise-floor/1", "kdic-calibration/1", "kdic-bias/1", "kdic-strain-sigma/1", "kdic-vsg-study/1", "kdic-gauges/1", "kdic-pretest/1", "kdic-budget/1", "kdic-gradient-covariance/1", "kdic-strain/1", "kdic-strain-derived/1", "kdic-vsg-study/2"]}
+  },
+  "allOf": [
+    {"if": {"properties": {"schema": {"const": "kdic-noise-floor/1"}}, "required": ["schema"]}, "then": {"$ref": "#/$defs/noise_floor"}},
+    {"if": {"properties": {"schema": {"const": "kdic-calibration/1"}}, "required": ["schema"]}, "then": {"$ref": "#/$defs/calibration"}},
+    {"if": {"properties": {"schema": {"const": "kdic-bias/1"}}, "required": ["schema"]}, "then": {"$ref": "#/$defs/bias"}},
+    {"if": {"properties": {"schema": {"const": "kdic-strain-sigma/1"}}, "required": ["schema"]}, "then": {"$ref": "#/$defs/strain_sigma"}},
+    {"if": {"properties": {"schema": {"const": "kdic-vsg-study/1"}}, "required": ["schema"]}, "then": {"$ref": "#/$defs/vsg_study"}},
+    {"if": {"properties": {"schema": {"const": "kdic-gauges/1"}}, "required": ["schema"]}, "then": {"$ref": "#/$defs/gauges"}},
+    {"if": {"properties": {"schema": {"const": "kdic-pretest/1"}}, "required": ["schema"]}, "then": {"$ref": "#/$defs/pretest"}},
+    {"if": {"properties": {"schema": {"const": "kdic-budget/1"}}, "required": ["schema"]}, "then": {"$ref": "#/$defs/budget"}},
+    {"if": {"properties": {"schema": {"const": "kdic-gradient-covariance/1"}}, "required": ["schema"]}, "then": {"$ref": "#/$defs/gradient_covariance"}},
+    {"if": {"properties": {"schema": {"const": "kdic-strain/1"}}, "required": ["schema"]}, "then": {"$ref": "#/$defs/strain"}},
+    {"if": {"properties": {"schema": {"const": "kdic-strain-derived/1"}}, "required": ["schema"]}, "then": {"$ref": "#/$defs/strain_derived"}},
+    {"if": {"properties": {"schema": {"const": "kdic-vsg-study/2"}}, "required": ["schema"]}, "then": {"$ref": "#/$defs/vsg_study_2"}}
+  ],
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "sha256_or_null": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/sha256"}]},
+    "text": {"type": "string", "minLength": 1},
+    "text_or_null": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/text"}]},
+    "labels": {"description": "Labels printed with the values (D-81m's calibrated label, ruling 10's upper bound, KR-202's floor labels, ...).", "type": "array", "items": {"$ref": "#/$defs/text"}},
+    "number_or_null": {"type": ["number", "null"]},
+    "nonnegative_or_null": {"oneOf": [{"type": "null"}, {"type": "number", "minimum": 0}]},
+    "positive_or_null": {"oneOf": [{"type": "null"}, {"type": "number", "exclusiveMinimum": 0}]},
+    "xy": {"description": "A point (x, y) in px of the reference image (0-based pixel centres, y down) or in mm where the key says so.", "type": "array", "prefixItems": [{"type": "number"}, {"type": "number"}], "minItems": 2, "items": false},
+    "per_frame": {"description": "One value per result frame (the run's F), null where not computed.", "type": "array", "minItems": 1, "items": {"type": ["number", "null"]}},
+    "series": {"type": "array", "items": {"type": ["number", "null"]}},
+    "release": {
+      "description": "kdic.release.release_identity() of the writing build: {name, label, version, code_identity, verification}; a build with no matching record says 'unverified version' in its file metadata (KR-201 (b), KR:1614-1615; S9 R3b).",
+      "type": "object",
+      "required": ["name", "label", "version", "code_identity", "verification"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"$ref": "#/$defs/text"}, "label": {"$ref": "#/$defs/text"}, "version": {"$ref": "#/$defs/text"},
+        "code_identity": {"$ref": "#/$defs/sha256"}, "verification": {"$ref": "#/$defs/text"}
+      }
+    },
+    "run": {
+      "description": "The run folder a document is derived from (as FIG's figures_manifest names it): run_id from provenance.json, result_digest (kdic-result-digest/1) and the sha256 of the folder's manifest.json.",
+      "type": "object",
+      "required": ["run_id", "result_digest", "manifest_sha256"],
+      "additionalProperties": false,
+      "properties": {"run_id": {"$ref": "#/$defs/text"}, "result_digest": {"$ref": "#/$defs/sha256"}, "manifest_sha256": {"$ref": "#/$defs/sha256"}}
+    },
+    "run_or_null": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/run"}]},
+    "noise_source": {"description": "kdic-noise-source/1 (lane KDIC-WRITERS; lead rulings 129 (c), 139 (b)): the noise source a run folder records in its result file's meta.noise_source (kdic.metrology.noise_source): 'static' (the --static images, path and sha256 in order, the rule, and the KR-081 pair estimate of a static pair), 'sigma_gl', 'model', 'single_image_estimate', 'no_estimate' (no source was given and the run's images are smoothed, so no pair has a noise estimate and acceptance takes KR-011's fallback, flagged; lead ruling 176 (g) R-2, spec 003 FR-019; AUD2-ENGINE round 4b-F fix round, 2026-11-08), or 'not recorded' for a result written before the record existed. Optional in kdic-calibration/1 (floor_noise_source) and kdic-bias/1 (inputs.static_floor_noise_source), so documents written before it stay valid.", "type": "object", "required": ["schema", "kind"], "properties": {"schema": {"const": "kdic-noise-source/1"}, "kind": {"enum": ["static", "sigma_gl", "model", "single_image_estimate", "no_estimate", "not recorded"]}}},
+    "seeds": {"description": "routine name -> seed of kdic.seeds.derive(key, routine) (plan rule 1; ARCH 9.4 D10; ruling 27 (a): a key of inputs and settings, never of thread count, ISA or profile).", "type": "object", "additionalProperties": {"type": "integer", "minimum": 0, "maximum": 18446744073709551615}},
+    "component": {"description": "metrology.records.COMPONENTS.", "enum": ["u", "v", "exx", "eyy", "exy"]},
+    "displacement_component": {"enum": ["u", "v"]},
+    "strain_component": {"enum": ["exx", "eyy", "exy"]},
+    "strain_quantity": {"description": "The keys of metrology.propagate.strain_sigma.", "enum": ["dudx", "dudy", "dvdx", "dvdy", "exx", "eyy", "exy"]},
+    "method": {"description": "Row A9's strain method as k-dic strain --method spells it.", "enum": ["WG", "CD", "PLS1", "PLS3", "FE_triangle"]},
+    "measure": {"description": "kdic.result.MEASURES.", "enum": ["small", "green_lagrange", "almansi", "hencky", "gradient"]},
+    "window_or_null": {"oneOf": [{"type": "null"}, {"type": "integer", "minimum": 3}]},
+    "setting": {
+      "description": "One strain setting of a VSG study: subset S (px), step (px), method and window (data points; null for WG and FE_triangle, 3 for CD).",
+      "type": "object",
+      "required": ["subset", "step", "method", "window_points"],
+      "additionalProperties": false,
+      "properties": {"subset": {"type": "integer", "minimum": 3}, "step": {"type": "integer", "minimum": 1}, "method": {"$ref": "#/$defs/method"}, "window_points": {"$ref": "#/$defs/window_or_null"}}
+    },
+    "floor_target": {
+      "description": "metrology.floors_io.FloorTarget with its verdict at k (KR-202, KR:1659): 'within target', 'above target', or null when the floor is not measured.",
+      "type": "object",
+      "required": ["value", "k", "group", "why", "verdict"],
+      "additionalProperties": false,
+      "properties": {
+        "value": {"type": "number", "exclusiveMinimum": 0}, "k": {"type": "number", "minimum": 1, "maximum": 3},
+        "group": {"enum": ["displacement", "strain"]}, "why": {"$ref": "#/$defs/text"},
+        "verdict": {"enum": ["within target", "above target", null]}
+      }
+    },
+    "noise_floor_record": {
+      "description": "metrology.records.NoiseFloor field by field; floor_id is its digest.",
+      "type": "object",
+      "required": ["components", "rigour", "image_sha256", "settings_id", "displacement_floor_key", "spacing", "qoi", "statistic"],
+      "additionalProperties": false,
+      "properties": {
+        "components": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "description": "ComponentFloor. component: u, v, exx, eyy, exy, or a derived component that A1 adds to records' list (principal values, von Mises).",
+            "type": "object",
+            "required": ["component", "spatial_sigma", "temporal_sigma", "pooled_sigma"],
+            "additionalProperties": false,
+            "properties": {
+              "component": {"$ref": "#/$defs/text"}, "spatial_sigma": {"type": "number", "minimum": 0},
+              "temporal_sigma": {"$ref": "#/$defs/nonnegative_or_null"}, "pooled_sigma": {"type": "number", "minimum": 0}
+            }
+          }
+        },
+        "rigour": {"enum": ["abbreviated", "extended", "deformed_pattern"]},
+        "image_sha256": {"description": "The static images, the floor's reference first.", "type": "array", "minItems": 2, "items": {"$ref": "#/$defs/sha256"}},
+        "settings_id": {"$ref": "#/$defs/sha256"},
+        "displacement_floor_key": {"$ref": "#/$defs/sha256"},
+        "spacing": {"oneOf": [{"type": "integer", "minimum": 1}, {"const": "points"}]},
+        "qoi": {"enum": ["displacement", "strain", "both"]},
+        "statistic": {"$ref": "#/$defs/text"}
+      }
+    },
+    "noise_floor": {
+      "description": "floor.json of a k-dic noise-floor folder (KR-202; D-24; D-64c; track A, A1; STAGE_B_SEAMS J6): a metrology.floors.FloorReport. save_floor and load_floor round-trip it byte-identically and keep floor_id. measured false is the 'not measured' state: floor and floor_id null, no floor frame. The floor is made from static images with a run's settings, so it names its inputs by image_sha256 and settings_id, not by a run.",
+      "type": "object",
+      "required": ["schema", "release", "measured", "floor", "floor_id", "n_floor_frames", "labels", "images", "target", "r22"],
+      "additionalProperties": false,
+      "properties": {
+        "schema": {"const": "kdic-noise-floor/1"},
+        "release": {"$ref": "#/$defs/release"},
+        "measured": {"type": "boolean"},
+        "floor": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/noise_floor_record"}]},
+        "floor_id": {"$ref": "#/$defs/sha256_or_null"},
+        "n_floor_frames": {"description": "Floor frames besides the floor's reference.", "type": "integer", "minimum": 0},
+        "labels": {"$ref": "#/$defs/labels"},
+        "images": {"description": "The static images' names in order, the floor's reference first (FloorReport.images).", "type": "array", "items": {"$ref": "#/$defs/text"}},
+        "target": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/floor_target"}]},
+        "r22": {"description": "R22's line-cut n (KR-082 statement item 2; MD F3; lead ruling 170, T7-21 B4j; announced in plans/logs/S89_NOTES.md): floors.r22_block of the floor run's own result, labelled 'n (R22) = noise floor at k = 1 on one line cut', at the run's line row (a line, or a band's row), per component the result holds (u, v in px; the subset gradients dudx, dudy, dvdx, dvdy), on the common columns x in [44, W - 46]. A floor run on other points has row null, no component and the reason; a component whose n cannot be taken has n null with floors.r22_n's refusal. null: no floor run's result (not measured, or a floor measured from arrays). Outside the NoiseFloor record, so floor_id does not depend on it.", "oneOf": [{"type": "null"}, {"$ref": "#/$defs/r22_n"}]}
+      },
+      "if": {"properties": {"measured": {"const": true}}, "required": ["measured"]},
+      "then": {"properties": {"floor": {"type": "object"}, "floor_id": {"type": "string"}, "n_floor_frames": {"minimum": 1}}},
+      "else": {"properties": {"floor": {"type": "null"}, "floor_id": {"type": "null"}, "n_floor_frames": {"const": 0}}}
+    },
+    "r22_n": {
+      "description": "floor.json's r22 block (floors.r22_block).",
+      "type": "object",
+      "required": ["label", "row", "components", "reason"],
+      "additionalProperties": false,
+      "properties": {
+        "label": {"const": "n (R22) = noise floor at k = 1 on one line cut"},
+        "row": {"type": ["integer", "null"], "minimum": 0},
+        "components": {"type": "array", "items": {
+          "type": "object", "required": ["component", "n", "reason"], "additionalProperties": false,
+          "properties": {"component": {"enum": ["u", "v", "dudx", "dudy", "dvdx", "dvdy"]},
+                         "n": {"$ref": "#/$defs/nonnegative_or_null"},
+                         "reason": {"$ref": "#/$defs/text_or_null"}}}},
+        "reason": {"$ref": "#/$defs/text_or_null"}
+      }
+    },
+    "kappa_component": {
+      "description": "kappa_c = sigma_emp,c / RMS sigma_pred,c with its 95 % block-bootstrap CI (records.ComponentKappa) and the raw ratio, always reported (KR-222); flag: KR-222 (d)'s FLAG text when |kappa - 1| exceeds S8.kr222d_flag, naming interpolation and quantisation, else null.",
+      "type": "object",
+      "required": ["component", "kappa", "ci_low", "ci_high", "raw_ratio", "sigma_emp", "rms_sigma_pred", "n_points", "flag"],
+      "additionalProperties": false,
+      "properties": {
+        "component": {"$ref": "#/$defs/component"},
+        "kappa": {"type": "number", "exclusiveMinimum": 0}, "ci_low": {"type": "number", "exclusiveMinimum": 0},
+        "ci_high": {"type": "number", "exclusiveMinimum": 0}, "raw_ratio": {"type": "number", "minimum": 0},
+        "sigma_emp": {"type": "number", "minimum": 0}, "rms_sigma_pred": {"type": "number", "exclusiveMinimum": 0},
+        "n_points": {"type": "integer", "minimum": 2}, "flag": {"$ref": "#/$defs/text_or_null"}
+      }
+    },
+    "calibration": {
+      "description": "calibration.json of a k-dic calibrate folder (KR-222; D-81m; track A, A3; STAGE_B_SEAMS J7). kappa needs a COMPLIANT floor (rule 2), so no document exists for any other binding. status 'not computed' (an FA-GN run with S6's FAGN_SIGMA_WITHHELD text, a low-pass filtered run) has no component and no bootstrap, and names its reason. The link of KR:1719 lives here (the sealed run folder is never rewritten): run and floor_id. labels hold D-81m's 'calibrated on a static (abbreviated) floor: a lower bound on the noise during the test' and, for an incremental run, ruling 10's upper-bound label.",
+      "type": "object",
+      "required": ["schema", "release", "run", "floor_id", "floor_compliance", "status", "reason", "components", "bootstrap", "seeds", "labels"],
+      "additionalProperties": false,
+      "properties": {
+        "schema": {"const": "kdic-calibration/1"},
+        "release": {"$ref": "#/$defs/release"},
+        "run": {"$ref": "#/$defs/run"},
+        "floor_id": {"$ref": "#/$defs/sha256"},
+        "floor_compliance": {"const": "COMPLIANT"},
+        "floor_noise_source": {"$ref": "#/$defs/noise_source"},
+        "status": {"enum": ["computed", "not computed"]},
+        "reason": {"$ref": "#/$defs/text_or_null"},
+        "components": {"type": "array", "items": {"$ref": "#/$defs/kappa_component"}},
+        "bootstrap": {
+          "oneOf": [
+            {"type": "null"},
+            {
+              "type": "object",
+              "required": ["n_boot", "block_px", "ci_level"],
+              "additionalProperties": false,
+              "properties": {"n_boot": {"type": "integer", "minimum": 1}, "block_px": {"description": "At least the subset size S (KR-222).", "type": "number", "exclusiveMinimum": 0}, "ci_level": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1}}
+            }
+          ]
+        },
+        "seeds": {"$ref": "#/$defs/seeds"},
+        "labels": {"$ref": "#/$defs/labels"}
+      },
+      "if": {"properties": {"status": {"const": "computed"}}, "required": ["status"]},
+      "then": {"properties": {"reason": {"type": "null"}, "components": {"minItems": 1}, "bootstrap": {"type": "object"}}},
+      "else": {"properties": {"reason": {"type": "string"}, "components": {"maxItems": 0}, "bootstrap": {"type": "null"}}}
+    },
+    "bias_item": {
+      "description": "metrology.records.BiasItem, with its status rule (MEASURED: value, se, dataset; ESTIMATED and BOUNDED_BY_THEORY: value, reason; NOT_EVALUATED: reason) and the item's fit numbers in 'details' (drift slope and SE per third, the out-of-plane dilation per dZ and the fitted stand-off, the rigid fit's residual RMS, maximum and ratio to the floor, the S-curve amplitude).",
+      "type": "object",
+      "required": ["name", "status", "value", "se", "dataset", "reason", "details"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"enum": ["drift", "interpolation_s_curve", "lowpass_vsg", "pib", "lens_distortion", "out_of_plane"]},
+        "status": {"enum": ["MEASURED", "ESTIMATED", "BOUNDED_BY_THEORY", "ZERO_BY_CONSTRUCTION", "NOT_EVALUATED"]},
+        "value": {"$ref": "#/$defs/number_or_null"},
+        "se": {"$ref": "#/$defs/nonnegative_or_null"},
+        "dataset": {"$ref": "#/$defs/text_or_null"},
+        "reason": {"$ref": "#/$defs/text_or_null"},
+        "details": {"type": "object"}
+      },
+      "allOf": [
+        {"if": {"properties": {"status": {"const": "MEASURED"}}, "required": ["status"]}, "then": {"properties": {"value": {"type": "number"}, "se": {"type": "number"}, "dataset": {"type": "string"}}}},
+        {"if": {"properties": {"status": {"enum": ["ESTIMATED", "BOUNDED_BY_THEORY"]}}, "required": ["status"]}, "then": {"properties": {"value": {"type": "number"}, "reason": {"type": "string"}}}},
+        {"if": {"properties": {"status": {"const": "NOT_EVALUATED"}}, "required": ["status"]}, "then": {"properties": {"reason": {"type": "string"}}}}
+      ]
+    },
+    "bias": {
+      "description": "bias.json of a k-dic bias folder (KR-203; KR-135; KR-085 bias side; track A, A6-A8): metrology.records.BiasLedger, the six items of records.BIAS_ITEMS in order, never empty, with the fixed caveat line. inputs names every input given (null or [] when not given); at S10 no job hands this command an input derived from truth (STAGE_B_SEAMS J11; ruling 24 item 6).",
+      "type": "object",
+      "required": ["schema", "release", "inputs", "items", "caveat", "ledger_id"],
+      "additionalProperties": false,
+      "properties": {
+        "schema": {"const": "kdic-bias/1"},
+        "release": {"$ref": "#/$defs/release"},
+        "inputs": {
+          "type": "object",
+          "required": ["static_floor_run", "times_csv_sha256", "out_of_plane_run", "dz_mm", "expected_dz_mm", "standoff_mm", "rigid_runs", "stage_csv_sha256", "vsg_study_sha256", "budget_sha256"],
+          "additionalProperties": false,
+          "properties": {
+            "static_floor_run": {"$ref": "#/$defs/run_or_null"},
+            "static_floor_noise_source": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/noise_source"}]},
+            "times_csv_sha256": {"$ref": "#/$defs/sha256_or_null"},
+            "out_of_plane_run": {"$ref": "#/$defs/run_or_null"},
+            "dz_mm": {"oneOf": [{"type": "null"}, {"type": "array", "minItems": 1, "items": {"type": "number"}}]},
+            "expected_dz_mm": {"$ref": "#/$defs/number_or_null"},
+            "standoff_mm": {"$ref": "#/$defs/positive_or_null"},
+            "rigid_runs": {"type": "array", "items": {"$ref": "#/$defs/run"}},
+            "stage_csv_sha256": {"$ref": "#/$defs/sha256_or_null"},
+            "vsg_study_sha256": {"description": "sha256 of the vsg_study.json read for the lowpass_vsg item.", "$ref": "#/$defs/sha256_or_null"},
+            "budget_sha256": {"description": "sha256 of the budget.json read for the interpolation_s_curve item.", "$ref": "#/$defs/sha256_or_null"}
+          }
+        },
+        "items": {
+          "type": "array",
+          "prefixItems": [
+            {"allOf": [{"$ref": "#/$defs/bias_item"}, {"properties": {"name": {"const": "drift"}}}]},
+            {"allOf": [{"$ref": "#/$defs/bias_item"}, {"properties": {"name": {"const": "interpolation_s_curve"}}}]},
+            {"allOf": [{"$ref": "#/$defs/bias_item"}, {"properties": {"name": {"const": "lowpass_vsg"}}}]},
+            {"allOf": [{"$ref": "#/$defs/bias_item"}, {"properties": {"name": {"const": "pib"}}}]},
+            {"allOf": [{"$ref": "#/$defs/bias_item"}, {"properties": {"name": {"const": "lens_distortion"}}}]},
+            {"allOf": [{"$ref": "#/$defs/bias_item"}, {"properties": {"name": {"const": "out_of_plane"}}}]}
+          ],
+          "minItems": 6,
+          "items": false
+        },
+        "caveat": {"const": "These evaluations are necessary but not sufficient; unknown bias errors may remain."},
+        "ledger_id": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "strain_sigma_quantity": {
+      "description": "One QOISigma of metrology.propagate.strain_sigma: computed (its npz array named) or not computed (its reason, e.g. FAGN_SIGMA_WITHHELD, PREP C7's low-pass reason, rule 3's WG refusal).",
+      "type": "object",
+      "required": ["state", "array", "label", "reason"],
+      "additionalProperties": false,
+      "properties": {
+        "state": {"enum": ["computed", "not computed"]},
+        "array": {"oneOf": [{"type": "null"}, {"type": "string", "pattern": "^sigma_(dudx|dudy|dvdx|dvdy|exx|eyy|exy)$"}]},
+        "label": {"$ref": "#/$defs/text_or_null"},
+        "reason": {"$ref": "#/$defs/text_or_null"}
+      },
+      "if": {"properties": {"state": {"const": "computed"}}, "required": ["state"]},
+      "then": {"properties": {"array": {"type": "string"}}},
+      "else": {"properties": {"array": {"type": "null"}, "reason": {"type": "string"}}}
+    },
+    "strain_sigma": {
+      "description": "The meta_json member of strain_sigma.npz in a k-dic strain folder (KR-080, KR-223; tracks A and B; rule 3). Arrays: one f8 array sigma_<quantity> of the run's shape (F, P) per computed quantity, NaN at points with no strain. CD, PLS1, PLS3 and FE_triangle: sigma_method 'stationary' for every point, or 'exact' with exact_check on a sample of points (KR-223 (d)); WG: the solver's kept gradient-covariance block, window null, no --sigma option.",
+      "type": "object",
+      "required": ["schema", "release", "run", "method", "window_points", "measure", "sigma_method", "model", "quantities", "arrays", "exact_check", "labels"],
+      "additionalProperties": false,
+      "properties": {
+        "schema": {"const": "kdic-strain-sigma/1"},
+        "release": {"$ref": "#/$defs/release"},
+        "run": {"$ref": "#/$defs/run"},
+        "method": {"$ref": "#/$defs/method"},
+        "window_points": {"$ref": "#/$defs/window_or_null"},
+        "measure": {"$ref": "#/$defs/measure"},
+        "sigma_method": {"enum": ["stationary", "exact", "gradient covariance block"]},
+        "model": {"description": "KR-223's noise model, named on every output.", "enum": ["independent", "correlated"]},
+        "quantities": {
+          "type": "object",
+          "required": ["dudx", "dudy", "dvdx", "dvdy", "exx", "eyy", "exy"],
+          "additionalProperties": false,
+          "properties": {
+            "dudx": {"$ref": "#/$defs/strain_sigma_quantity"}, "dudy": {"$ref": "#/$defs/strain_sigma_quantity"},
+            "dvdx": {"$ref": "#/$defs/strain_sigma_quantity"}, "dvdy": {"$ref": "#/$defs/strain_sigma_quantity"},
+            "exx": {"$ref": "#/$defs/strain_sigma_quantity"}, "eyy": {"$ref": "#/$defs/strain_sigma_quantity"},
+            "exy": {"$ref": "#/$defs/strain_sigma_quantity"}
+          }
+        },
+        "arrays": {
+          "type": "object",
+          "propertyNames": {"pattern": "^sigma_(dudx|dudy|dvdx|dvdy|exx|eyy|exy)$"},
+          "additionalProperties": {
+            "type": "object", "required": ["dtype", "shape"], "additionalProperties": false,
+            "properties": {"dtype": {"const": "f8"}, "shape": {"const": ["F", "P"]}}
+          }
+        },
+        "exact_check": {
+          "oneOf": [
+            {"type": "null"},
+            {
+              "description": "KR-223 (d): the stationary form against the exact form on a sample of points, the largest relative difference printed.",
+              "type": "object", "required": ["n_points", "max_rel_diff"], "additionalProperties": false,
+              "properties": {"n_points": {"type": "integer", "minimum": 1}, "max_rel_diff": {"type": "number", "minimum": 0}}
+            }
+          ]
+        },
+        "labels": {"$ref": "#/$defs/labels"}
+      },
+      "allOf": [
+        {"if": {"properties": {"method": {"const": "WG"}}, "required": ["method"]}, "then": {"properties": {"window_points": {"type": "null"}, "sigma_method": {"const": "gradient covariance block"}, "exact_check": {"type": "null"}}}},
+        {"if": {"properties": {"method": {"const": "CD"}}, "required": ["method"]}, "then": {"properties": {"window_points": {"const": 3}}}},
+        {"if": {"properties": {"method": {"enum": ["CD", "PLS1", "PLS3", "FE_triangle"]}}, "required": ["method"]}, "then": {"properties": {"sigma_method": {"enum": ["stationary", "exact"]}}}},
+        {"if": {"properties": {"method": {"enum": ["PLS1", "PLS3"]}}, "required": ["method"]}, "then": {"properties": {"window_points": {"type": "integer"}}}}
+      ]
+    },
+    "vsg_row": {
+      "description": "One table row of the VSG study (metrology.vsg_study.VSGRow) per component and setting: the VSG (KR-071) in px and mm, the peak and its position, the k = 1 floor at that setting and the row's verdict (KR-204: not above 3 x the floor -> 'noise-inflated'; narrower than 3 steps -> 'undersampled'; else 'significant'; no static images -> 'not evaluated (no static images)').",
+      "type": "object",
+      "required": ["component", "setting", "vsg_px", "vsg_mm", "peak", "peak_xy", "floor_k1", "verdict"],
+      "additionalProperties": false,
+      "properties": {
+        "component": {"$ref": "#/$defs/strain_component"},
+        "setting": {"$ref": "#/$defs/setting"},
+        "vsg_px": {"type": "number", "exclusiveMinimum": 0},
+        "vsg_mm": {"$ref": "#/$defs/positive_or_null"},
+        "peak": {"$ref": "#/$defs/number_or_null"},
+        "peak_xy": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/xy"}]},
+        "floor_k1": {"$ref": "#/$defs/nonnegative_or_null"},
+        "verdict": {"enum": ["significant", "noise-inflated", "undersampled", "noise-inflated and undersampled", "not evaluated (no static images)"]}
+      }
+    },
+    "vsg_verdict": {
+      "description": "KR-204's verdict per component: 'converged' when the relative change of the peak between the two smallest significant VSGs is below max(2 SE, 2 %), else 'lower bound' (KR:1704; ARCH 6.5).",
+      "type": "object",
+      "required": ["component", "verdict", "vsg_pair_px", "relative_change", "threshold"],
+      "additionalProperties": false,
+      "properties": {
+        "component": {"$ref": "#/$defs/strain_component"},
+        "verdict": {"enum": ["converged", "lower bound", "not evaluated (no static images)"]},
+        "vsg_pair_px": {"oneOf": [{"type": "null"}, {"type": "array", "prefixItems": [{"type": "number"}, {"type": "number"}], "minItems": 2, "items": false}]},
+        "relative_change": {"$ref": "#/$defs/nonnegative_or_null"},
+        "threshold": {"$ref": "#/$defs/nonnegative_or_null"}
+      }
+    },
+    "vsg_selected": {
+      "description": "The selected setting of a VSG study with its verdict (KR-204: 'once the user selects a setting, that setting with its verdict in the KR-200 block', KR:1718 at 3220852b; lead ruling 58 1.29 (e), item SC-2): the four keys of 'setting', and 'verdict' with one entry per component of the table at that setting, where 'row' is that table row's verdict (vsg_row) and 'study' is the component's KR-204 verdict in 'verdicts' (vsg_verdict).",
+      "type": "object",
+      "required": ["subset", "step", "method", "window_points", "verdict"],
+      "additionalProperties": false,
+      "properties": {
+        "subset": {"$ref": "#/$defs/setting/properties/subset"},
+        "step": {"$ref": "#/$defs/setting/properties/step"},
+        "method": {"$ref": "#/$defs/setting/properties/method"},
+        "window_points": {"$ref": "#/$defs/setting/properties/window_points"},
+        "verdict": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "required": ["component", "row", "study"], "additionalProperties": false,
+            "properties": {"component": {"$ref": "#/$defs/strain_component"}, "row": {"$ref": "#/$defs/vsg_row/properties/verdict"}, "study": {"$ref": "#/$defs/vsg_verdict/properties/verdict"}}
+          }
+        }
+      }
+    },
+    "vsg_study": {
+      "description": "vsg_study.json of a k-dic vsg-study folder (KR-204, the six steps of GPG2 5.4.6; D-81k; track B, B8): the table, the verdicts and the figure data of the four plots (strain along the cut per VSG and component; peak against VSG; noise floor against VSG; peak against noise floor), each series equal to the table's numbers and the cut's samples, byte-identical on a repeat. Lane FIG draws the plots from 'series' through the spec 004 amendment (plan section 8 item 27). A cut across a mask or DISCONTINUITY points is refused, so no document has one.",
+      "type": "object",
+      "required": ["schema", "release", "inputs", "mode", "frame", "line", "table", "verdicts", "selected", "series", "labels"],
+      "additionalProperties": false,
+      "properties": {
+        "schema": {"const": "kdic-vsg-study/1"},
+        "release": {"$ref": "#/$defs/release"},
+        "inputs": {
+          "type": "object",
+          "required": ["images_sha256", "settings_id", "static_sha256", "windows", "grid"],
+          "additionalProperties": false,
+          "properties": {
+            "images_sha256": {"type": "array", "minItems": 2, "items": {"$ref": "#/$defs/sha256"}},
+            "settings_id": {"$ref": "#/$defs/sha256"},
+            "static_sha256": {"oneOf": [{"type": "null"}, {"type": "array", "minItems": 2, "items": {"$ref": "#/$defs/sha256"}}]},
+            "windows": {"oneOf": [{"type": "null"}, {"type": "array", "minItems": 1, "items": {"type": "integer", "minimum": 3}}]},
+            "grid": {"oneOf": [{"type": "null"}, {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/setting"}}]}
+          }
+        },
+        "mode": {"description": "Step 3: strain windows at fixed subset and step (Tip 5.9), or a user grid of settings, each re-analysed.", "enum": ["window sweep", "user grid"]},
+        "frame": {
+          "type": "object", "required": ["index", "rule"], "additionalProperties": false,
+          "properties": {"index": {"type": "integer", "minimum": 1}, "rule": {"enum": ["99th percentile of |grad strain|", "user"]}}
+        },
+        "line": {
+          "description": "The user's line cut (a polyline) through the highest gradient, vertices in px.",
+          "type": "object", "required": ["vertices_px"], "additionalProperties": false,
+          "properties": {"vertices_px": {"type": "array", "minItems": 2, "items": {"$ref": "#/$defs/xy"}}}
+        },
+        "table": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/vsg_row"}},
+        "verdicts": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/vsg_verdict"}},
+        "selected": {"description": "KR-204's selection (KR:1718 at 3220852b): null until the user selects a setting (k-dic vsg-study --select N), else that setting with its verdict, for the KR-200 block (lead ruling 58 1.29 (e), item SC-2).", "oneOf": [{"type": "null"}, {"$ref": "#/$defs/vsg_selected"}]},
+        "series": {
+          "type": "object",
+          "required": ["cut", "peak_vs_vsg", "floor_vs_vsg", "peak_vs_floor"],
+          "additionalProperties": false,
+          "properties": {
+            "cut": {
+              "type": "array", "minItems": 1,
+              "items": {
+                "type": "object", "required": ["component", "vsg_px", "distance_px", "x_px", "y_px", "values"], "additionalProperties": false,
+                "properties": {"component": {"$ref": "#/$defs/strain_component"}, "vsg_px": {"type": "number", "exclusiveMinimum": 0}, "distance_px": {"$ref": "#/$defs/series"}, "x_px": {"$ref": "#/$defs/series"}, "y_px": {"$ref": "#/$defs/series"}, "values": {"$ref": "#/$defs/series"}}
+              }
+            },
+            "peak_vs_vsg": {
+              "type": "array", "minItems": 1,
+              "items": {"type": "object", "required": ["component", "vsg_px", "peak"], "additionalProperties": false, "properties": {"component": {"$ref": "#/$defs/strain_component"}, "vsg_px": {"$ref": "#/$defs/series"}, "peak": {"$ref": "#/$defs/series"}}}
+            },
+            "floor_vs_vsg": {
+              "type": "array", "minItems": 1,
+              "items": {"type": "object", "required": ["component", "vsg_px", "floor_k1"], "additionalProperties": false, "properties": {"component": {"$ref": "#/$defs/strain_component"}, "vsg_px": {"$ref": "#/$defs/series"}, "floor_k1": {"$ref": "#/$defs/series"}}}
+            },
+            "peak_vs_floor": {
+              "type": "array", "minItems": 1,
+              "items": {"type": "object", "required": ["component", "floor_k1", "peak"], "additionalProperties": false, "properties": {"component": {"$ref": "#/$defs/strain_component"}, "floor_k1": {"$ref": "#/$defs/series"}, "peak": {"$ref": "#/$defs/series"}}}
+            }
+          }
+        },
+        "labels": {"$ref": "#/$defs/labels"}
+      }
+    },
+    "vsg_record": {
+      "description": "The record class of a VSG study (lead ruling 105 (g), G-2; ARCH 2.1 rule 7): 'RECORD' when every analysis the study ran (the series and the static images, through kdic.analyse) is a record, else 'NON-RECORD' with the reasons of its analyses' record blocks (kdic.io.provenance.record_status: a KDIC_MUTANT id, the fast execution profile), in first-seen order; an analysis without a record class gives 'no record class'. A RECORD has no reason; a NON-RECORD names at least one. Spec 004's FR-049 refuses to draw a NON-RECORD study, as FR-002 refuses such a run.",
+      "type": "object",
+      "required": ["class", "reasons"],
+      "additionalProperties": false,
+      "properties": {"class": {"enum": ["RECORD", "NON-RECORD"]}, "reasons": {"type": "array", "items": {"$ref": "#/$defs/text"}}},
+      "if": {"properties": {"class": {"const": "RECORD"}}},
+      "then": {"properties": {"reasons": {"maxItems": 0}}},
+      "else": {"properties": {"reasons": {"minItems": 1}}}
+    },
+    "vsg_study_2": {
+      "description": "vsg_study.json of a k-dic vsg-study folder, version 2: the study schema that lane VSG-CONTRACT lands for spec 004's VSG-study amendment (D-119; FR-049, FR-054, FR-057, FR-060), by lead rulings 105 (g) and 112 (d). Every key of kdic-vsg-study/1 (vsg_study) with the same meaning and rules, plus: 'measure', row A9's strain measure of every strain value of the study (G-1); 'record', the study's record class (vsg_record, G-2); 'noise_factor' and 'undersampling_steps', the factors the row verdicts applied (metrology.vsg_study.NOISE_FACTOR, Caution 5.5: a peak not above noise_factor x the floor is 'noise-inflated'; UNDERSAMPLING_STEPS, Caution 5.6: a peak narrower than undersampling_steps steps is 'undersampled'; G-5), which a reader takes from the document, never from its own constant; and in each series.cut entry 'start_px', the arc length in px from the line's first vertex to the cut's first kept sample, so that start_px + distance_px is the distance along the line from its first vertex (G-3).",
+      "type": "object",
+      "required": ["schema", "release", "inputs", "mode", "frame", "line", "table", "verdicts", "selected", "series", "labels", "measure", "record", "noise_factor", "undersampling_steps"],
+      "additionalProperties": false,
+      "properties": {
+        "schema": {"const": "kdic-vsg-study/2"},
+        "release": {"$ref": "#/$defs/release"},
+        "inputs": {"$ref": "#/$defs/vsg_study/properties/inputs"},
+        "mode": {"$ref": "#/$defs/vsg_study/properties/mode"},
+        "frame": {"$ref": "#/$defs/vsg_study/properties/frame"},
+        "line": {"$ref": "#/$defs/vsg_study/properties/line"},
+        "table": {"$ref": "#/$defs/vsg_study/properties/table"},
+        "verdicts": {"$ref": "#/$defs/vsg_study/properties/verdicts"},
+        "selected": {"$ref": "#/$defs/vsg_study/properties/selected"},
+        "series": {
+          "type": "object",
+          "required": ["cut", "peak_vs_vsg", "floor_vs_vsg", "peak_vs_floor"],
+          "additionalProperties": false,
+          "properties": {
+            "cut": {
+              "type": "array", "minItems": 1,
+              "items": {
+                "type": "object", "required": ["component", "vsg_px", "start_px", "distance_px", "x_px", "y_px", "values"], "additionalProperties": false,
+                "properties": {"component": {"$ref": "#/$defs/strain_component"}, "vsg_px": {"type": "number", "exclusiveMinimum": 0}, "start_px": {"description": "Arc length (px) from the line's first vertex to this cut's first kept sample (G-3).", "type": "number", "minimum": 0}, "distance_px": {"$ref": "#/$defs/series"}, "x_px": {"$ref": "#/$defs/series"}, "y_px": {"$ref": "#/$defs/series"}, "values": {"$ref": "#/$defs/series"}}
+              }
+            },
+            "peak_vs_vsg": {"$ref": "#/$defs/vsg_study/properties/series/properties/peak_vs_vsg"},
+            "floor_vs_vsg": {"$ref": "#/$defs/vsg_study/properties/series/properties/floor_vs_vsg"},
+            "peak_vs_floor": {"$ref": "#/$defs/vsg_study/properties/series/properties/peak_vs_floor"}
+          }
+        },
+        "labels": {"$ref": "#/$defs/labels"},
+        "measure": {"$ref": "#/$defs/measure"},
+        "record": {"$ref": "#/$defs/vsg_record"},
+        "noise_factor": {"description": "Caution 5.5's factor that the row verdicts applied (metrology.vsg_study.NOISE_FACTOR; G-5).", "type": "number", "exclusiveMinimum": 0},
+        "undersampling_steps": {"description": "Caution 5.6's number of steps that the row verdicts applied (metrology.vsg_study.UNDERSAMPLING_STEPS; G-5).", "type": "number", "exclusiveMinimum": 0}
+      }
+    },
+    "strain_values": {
+      "type": "object", "required": ["exx", "eyy", "exy"], "additionalProperties": false,
+      "properties": {"exx": {"$ref": "#/$defs/per_frame"}, "eyy": {"$ref": "#/$defs/per_frame"}, "exy": {"$ref": "#/$defs/per_frame"}}
+    },
+    "area_gauge": {
+      "description": "A rectangle or polygon gauge (KR:1053-1056): the mean of each strain component over the valid points inside it per frame, its sigma per frame from track A's linear_operator_sigma (labelled; null with the reason where refused), its averaging region (vertices and area) and the VSG of the underlying strain. A gauge with no valid point has n_points 0, null values and reason 'no valid point'.",
+      "type": "object",
+      "required": ["id", "kind", "vertices_px", "vertices_mm", "area_px2", "area_mm2", "n_points", "vsg_px", "values", "sigma", "sigma_label", "reason"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"$ref": "#/$defs/text"},
+        "kind": {"enum": ["rectangle", "polygon"]},
+        "vertices_px": {"type": "array", "minItems": 3, "items": {"$ref": "#/$defs/xy"}},
+        "vertices_mm": {"oneOf": [{"type": "null"}, {"type": "array", "minItems": 3, "items": {"$ref": "#/$defs/xy"}}]},
+        "area_px2": {"type": "number", "exclusiveMinimum": 0},
+        "area_mm2": {"$ref": "#/$defs/positive_or_null"},
+        "n_points": {"type": "integer", "minimum": 0},
+        "vsg_px": {"$ref": "#/$defs/positive_or_null"},
+        "values": {"$ref": "#/$defs/strain_values"},
+        "sigma": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/strain_values"}]},
+        "sigma_label": {"$ref": "#/$defs/text_or_null"},
+        "reason": {"$ref": "#/$defs/text_or_null"}
+      }
+    },
+    "extensometer": {
+      "description": "A two-point extensometer (KR:1054): the elongation |X1 + u1 - X0 - u0| - |X1 - X0| per frame between the given points snapped to the nearest valid data points (both printed), in px and, with a scale, in mm, with its sigma.",
+      "type": "object",
+      "required": ["id", "kind", "p0_given_px", "p1_given_px", "p0_px", "p1_px", "length_px", "length_mm", "elongation_px", "elongation_mm", "sigma_px", "sigma_label", "reason"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"$ref": "#/$defs/text"},
+        "kind": {"const": "extensometer"},
+        "p0_given_px": {"$ref": "#/$defs/xy"}, "p1_given_px": {"$ref": "#/$defs/xy"},
+        "p0_px": {"$ref": "#/$defs/xy"}, "p1_px": {"$ref": "#/$defs/xy"},
+        "length_px": {"type": "number", "exclusiveMinimum": 0},
+        "length_mm": {"$ref": "#/$defs/positive_or_null"},
+        "elongation_px": {"$ref": "#/$defs/per_frame"},
+        "elongation_mm": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/per_frame"}]},
+        "sigma_px": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/per_frame"}]},
+        "sigma_label": {"$ref": "#/$defs/text_or_null"},
+        "reason": {"$ref": "#/$defs/text_or_null"}
+      }
+    },
+    "gauges": {
+      "description": "gauges.json of a k-dic gauges folder (KR-112; D-81i; track G, G1-G4): the run, the strain folder it read (by its manifest), the image scale, the gauge grid when one was asked (N_x x N_y gauges of W x H mm from an origin; refused without a scale) and every gauge. MASKED, SATURATED and DISCONTINUITY points take no part (contract rule (5)).",
+      "type": "object",
+      "required": ["schema", "release", "run", "strain", "scale", "grid", "gauges", "labels"],
+      "additionalProperties": false,
+      "properties": {
+        "schema": {"const": "kdic-gauges/1"},
+        "release": {"$ref": "#/$defs/release"},
+        "run": {"$ref": "#/$defs/run"},
+        "strain": {
+          "type": "object", "required": ["manifest_sha256", "method", "window_points", "measure", "vsg_px"], "additionalProperties": false,
+          "properties": {"manifest_sha256": {"$ref": "#/$defs/sha256"}, "method": {"$ref": "#/$defs/method"}, "window_points": {"$ref": "#/$defs/window_or_null"}, "measure": {"$ref": "#/$defs/measure"}, "vsg_px": {"$ref": "#/$defs/positive_or_null"}}
+        },
+        "scale": {
+          "oneOf": [
+            {"type": "null"},
+            {"type": "object", "required": ["px_per_mm_x", "px_per_mm_y"], "additionalProperties": false, "properties": {"px_per_mm_x": {"type": "number", "exclusiveMinimum": 0}, "px_per_mm_y": {"type": "number", "exclusiveMinimum": 0}}}
+          ]
+        },
+        "grid": {
+          "oneOf": [
+            {"type": "null"},
+            {
+              "type": "object", "required": ["nx", "ny", "w_mm", "h_mm", "origin_mm"], "additionalProperties": false,
+              "properties": {"nx": {"type": "integer", "minimum": 1}, "ny": {"type": "integer", "minimum": 1}, "w_mm": {"type": "number", "exclusiveMinimum": 0}, "h_mm": {"type": "number", "exclusiveMinimum": 0}, "origin_mm": {"$ref": "#/$defs/xy"}}
+            }
+          ]
+        },
+        "gauges": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "if": {"properties": {"kind": {"const": "extensometer"}}, "required": ["kind"]},
+            "then": {"$ref": "#/$defs/extensometer"},
+            "else": {"$ref": "#/$defs/area_gauge"}
+          }
+        },
+        "labels": {"$ref": "#/$defs/labels"}
+      },
+      "if": {"properties": {"grid": {"type": "object"}}, "required": ["grid"]},
+      "then": {"properties": {"scale": {"type": "object"}}}
+    },
+    "pretest": {
+      "description": "pretest.json of k-dic advise --pretest (KR-083 (i), KR:841; track P, P2): from a static pair or series and the user's floor target with its justification, the candidate sizes with their predicted floor (P1's KR-080 n), the proposed provisional settings (the smallest candidate whose predicted k n meets the target; otherwise met false with the smallest predicted floor), the floor measured at those settings through floors.static_floor, the pass or fail per component and statistic at k, S5's GPG flags, and KR:841's label. A pair gives 'temporal floor: not measured' with KR-202's reason.",
+      "type": "object",
+      "required": ["schema", "release", "inputs", "noise_source", "target", "candidates", "proposed", "measured", "verdicts", "warnings", "label"],
+      "additionalProperties": false,
+      "properties": {
+        "schema": {"const": "kdic-pretest/1"},
+        "release": {"$ref": "#/$defs/release"},
+        "inputs": {
+          "type": "object", "required": ["static_sha256", "settings_id", "sizes"], "additionalProperties": false,
+          "properties": {"static_sha256": {"type": "array", "minItems": 2, "items": {"$ref": "#/$defs/sha256"}}, "settings_id": {"$ref": "#/$defs/sha256"}, "sizes": {"type": "array", "minItems": 1, "items": {"type": "integer", "minimum": 3}}}
+        },
+        "noise_source": {
+          "description": "metrology.advisor_image.NoiseSource (KR-083's noise input, KR:831).",
+          "type": "object", "required": ["kind", "model", "sigma_i", "static_sha256"], "additionalProperties": false,
+          "properties": {"kind": {"enum": ["static", "sigma_i"]}, "model": {"$ref": "#/$defs/text_or_null"}, "sigma_i": {"$ref": "#/$defs/positive_or_null"}, "static_sha256": {"type": "array", "items": {"$ref": "#/$defs/sha256"}}}
+        },
+        "target": {
+          "type": "object", "required": ["value", "k", "group", "why"], "additionalProperties": false,
+          "properties": {"value": {"type": "number", "exclusiveMinimum": 0}, "k": {"type": "number", "minimum": 1, "maximum": 3}, "group": {"enum": ["displacement", "strain"]}, "why": {"$ref": "#/$defs/text"}}
+        },
+        "candidates": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "required": ["subset", "predicted_n", "predicted_floor", "meets_target"], "additionalProperties": false,
+            "properties": {
+              "subset": {"type": "integer", "minimum": 3},
+              "predicted_n": {"type": "object", "required": ["u", "v"], "additionalProperties": false, "properties": {"u": {"$ref": "#/$defs/nonnegative_or_null"}, "v": {"$ref": "#/$defs/nonnegative_or_null"}}},
+              "predicted_floor": {"description": "k times the larger predicted n.", "$ref": "#/$defs/nonnegative_or_null"},
+              "meets_target": {"type": "boolean"}
+            }
+          }
+        },
+        "proposed": {
+          "type": "object", "required": ["met", "subset", "settings_id", "text"], "additionalProperties": false,
+          "properties": {"met": {"type": "boolean"}, "subset": {"type": "integer", "minimum": 3}, "settings_id": {"$ref": "#/$defs/sha256"}, "text": {"$ref": "#/$defs/text"}}
+        },
+        "measured": {
+          "type": "object", "required": ["floor_id", "n_floor_frames", "components"], "additionalProperties": false,
+          "properties": {
+            "floor_id": {"$ref": "#/$defs/sha256"},
+            "n_floor_frames": {"type": "integer", "minimum": 1},
+            "components": {
+              "type": "array", "minItems": 1,
+              "items": {
+                "type": "object", "required": ["component", "spatial_sigma", "temporal_sigma", "temporal_reason"], "additionalProperties": false,
+                "properties": {"component": {"$ref": "#/$defs/displacement_component"}, "spatial_sigma": {"type": "number", "minimum": 0}, "temporal_sigma": {"$ref": "#/$defs/nonnegative_or_null"}, "temporal_reason": {"$ref": "#/$defs/text_or_null"}}
+              }
+            }
+          }
+        },
+        "verdicts": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "required": ["component", "statistic", "k", "predicted", "measured", "verdict"], "additionalProperties": false,
+            "properties": {"component": {"$ref": "#/$defs/displacement_component"}, "statistic": {"enum": ["spatial", "temporal"]}, "k": {"type": "number", "minimum": 1, "maximum": 3}, "predicted": {"$ref": "#/$defs/nonnegative_or_null"}, "measured": {"$ref": "#/$defs/nonnegative_or_null"}, "verdict": {"enum": ["pass", "fail", "not measured"]}}
+          }
+        },
+        "warnings": {"description": "S5's rule_of_thumb_warnings (KR-083 (ii)).", "type": "array", "items": {"$ref": "#/$defs/text"}},
+        "label": {"const": "provisional (GPG2 Rec. 3.16, Tip 3.15); the final floor uses the final settings"}
+      }
+    },
+    "budget_curve_point": {
+      "description": "One shift along one axis: the bias (mean over the valid points of the measured minus the applied shift), its standard error, the random error (standard deviation over the points) and the valid-point count.",
+      "type": "object",
+      "required": ["axis", "shift_px", "bias_px", "se_px", "random_px", "n_valid"],
+      "additionalProperties": false,
+      "properties": {
+        "axis": {"enum": ["x", "y"]}, "shift_px": {"type": "number", "minimum": 0, "maximum": 1},
+        "bias_px": {"$ref": "#/$defs/number_or_null"}, "se_px": {"$ref": "#/$defs/nonnegative_or_null"},
+        "random_px": {"$ref": "#/$defs/nonnegative_or_null"}, "n_valid": {"type": "integer", "minimum": 0}
+      }
+    },
+    "budget": {
+      "description": "budget.json of a k-dic budget folder (KR-173 (a)(b); track G, G5; STAGE_B_SEAMS J10): Fourier-shifted copies of the reference at 0 to 1 px along x and y, optionally with noise from the KR-081 model, solved at the given points; the bias S-curve and the random error per shift. points_source 'run' (--points-from RUN) names the run whose requested points were read from its primary.",
+      "type": "object",
+      "required": ["schema", "release", "inputs", "points", "shifts_px", "axes", "noise", "curves", "seeds", "labels"],
+      "additionalProperties": false,
+      "properties": {
+        "schema": {"const": "kdic-budget/1"},
+        "release": {"$ref": "#/$defs/release"},
+        "inputs": {
+          "type": "object", "required": ["reference_sha256", "settings_id", "points_source", "run"], "additionalProperties": false,
+          "properties": {"reference_sha256": {"$ref": "#/$defs/sha256"}, "settings_id": {"$ref": "#/$defs/sha256"}, "points_source": {"enum": ["explicit", "run"]}, "run": {"$ref": "#/$defs/run_or_null"}},
+          "if": {"properties": {"points_source": {"const": "run"}}, "required": ["points_source"]},
+          "then": {"properties": {"run": {"type": "object"}}},
+          "else": {"properties": {"run": {"type": "null"}}}
+        },
+        "points": {
+          "type": "object", "required": ["x_px", "y_px"], "additionalProperties": false,
+          "properties": {"x_px": {"type": "array", "minItems": 1, "items": {"type": "number"}}, "y_px": {"type": "array", "minItems": 1, "items": {"type": "number"}}}
+        },
+        "shifts_px": {"type": "array", "minItems": 2, "items": {"type": "number", "minimum": 0, "maximum": 1}},
+        "axes": {"type": "array", "minItems": 1, "maxItems": 2, "uniqueItems": true, "items": {"enum": ["x", "y"]}},
+        "noise": {
+          "oneOf": [
+            {"type": "null"},
+            {
+              "type": "object", "required": ["kind", "sigma_i", "static_sha256", "realisations"], "additionalProperties": false,
+              "properties": {"kind": {"enum": ["static", "sigma_i"]}, "sigma_i": {"$ref": "#/$defs/positive_or_null"}, "static_sha256": {"oneOf": [{"type": "null"}, {"type": "array", "minItems": 2, "items": {"$ref": "#/$defs/sha256"}}]}, "realisations": {"type": "integer", "minimum": 1}}
+            }
+          ]
+        },
+        "curves": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/budget_curve_point"}},
+        "seeds": {"$ref": "#/$defs/seeds"},
+        "labels": {"$ref": "#/$defs/labels"}
+      }
+    },
+    "gradient_covariance": {
+      "description": "The meta_json member of gradient_covariance.npz, the run-folder sidecar that track A's hook writes for a run whose strain method is WG (plan rule 3; A-H1; STAGE_B_SEAMS F13): written after the result files and before provenance.json and the manifest, listed in both. Array gradient_cov (F, P, 21) f8: the 21 unique entries of the true-unit covariance of (u, du/dx, du/dy, v, dv/dx, dv/dy) per frame and point, in the order of 'entries' (the upper triangle, row by row), NaN where the point is not CONVERGED. Not part of refresults/2 or result_digest; it names the run's result_digest, and a reader refuses another (load_gradient_covariance). manifest_sha256 is absent because the manifest is written after the sidecar.",
+      "type": "object",
+      "required": ["schema", "release", "run_id", "result_digest", "parameter_order", "entries", "units", "arrays", "labels"],
+      "additionalProperties": false,
+      "properties": {
+        "schema": {"const": "kdic-gradient-covariance/1"},
+        "release": {"$ref": "#/$defs/release"},
+        "run_id": {"$ref": "#/$defs/text"},
+        "result_digest": {"$ref": "#/$defs/sha256"},
+        "parameter_order": {"const": ["u", "dudx", "dudy", "v", "dvdx", "dvdy"]},
+        "entries": {"const": [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [1, 1], [1, 2], [1, 3], [1, 4], [1, 5], [2, 2], [2, 3], [2, 4], [2, 5], [3, 3], [3, 4], [3, 5], [4, 4], [4, 5], [5, 5]]},
+        "units": {"description": "The units in words: px^2 for (u, v) pairs, px for a displacement with a gradient, 1 for two gradients.", "$ref": "#/$defs/text"},
+        "arrays": {"const": {"gradient_cov": {"dtype": "f8", "shape": ["F", "P", 21]}}},
+        "labels": {"description": "For a chained reference mode, ruling 10's upper-bound label (the block is composed by quadrature over increments).", "$ref": "#/$defs/labels"}
+      }
+    },
+    "user_axes": {
+      "description": "KR-103's user axes of --axes X0,Y0,DEG[,yup] (post.coords.Axes) as applied: the origin in px, the x axis at angle_deg from image +x towards +y, y up or down, the length unit of the rotated columns ('px' without an image scale; conventions.UNIT_FACTORS_FROM_MM otherwise), the scale's text and the axes' text.",
+      "type": "object",
+      "required": ["origin_px", "angle_deg", "y_up", "length_unit", "scale", "text"],
+      "additionalProperties": false,
+      "properties": {
+        "origin_px": {"$ref": "#/$defs/xy"}, "angle_deg": {"type": "number"}, "y_up": {"type": "boolean"},
+        "length_unit": {"enum": ["px", "mm", "cm", "m", "in", "ft"]}, "scale": {"$ref": "#/$defs/text"}, "text": {"$ref": "#/$defs/text"}
+      }
+    },
+    "strain_sigma_link": {
+      "description": "strain.json's view of the folder's sigma (KR-080, KR-223; plan rule 3; STAGE_B_SEAMS J8): 'computed' names strain_sigma.npz (kdic-strain-sigma/1, whose quantities say which are computed) and its sigma method; 'not computed' writes no strain_sigma.npz and gives the reason (S6's FAGN_SIGMA_WITHHELD text, a WG run that kept no gradient-covariance block, ...); 'not requested' (CD, PLS1, PLS3 or FE_triangle without --sigma) writes none and gives the option that would compute it.",
+      "type": "object",
+      "required": ["state", "file", "sigma_method", "reason"],
+      "additionalProperties": false,
+      "properties": {
+        "state": {"enum": ["computed", "not computed", "not requested"]},
+        "file": {"enum": ["strain_sigma.npz", null]},
+        "sigma_method": {"enum": ["stationary", "exact", "gradient covariance block", null]},
+        "reason": {"$ref": "#/$defs/text_or_null"}
+      },
+      "allOf": [
+        {"if": {"properties": {"state": {"const": "computed"}}, "required": ["state"]}, "then": {"properties": {"file": {"type": "string"}, "sigma_method": {"type": "string"}, "reason": {"type": "null"}}}},
+        {"if": {"properties": {"state": {"enum": ["not computed", "not requested"]}}, "required": ["state"]}, "then": {"properties": {"file": {"type": "null"}, "reason": {"type": "string"}}}},
+        {"if": {"properties": {"state": {"const": "not requested"}}, "required": ["state"]}, "then": {"properties": {"sigma_method": {"type": "null"}}}}
+      ]
+    },
+    "strain": {
+      "description": "strain.json of a k-dic strain folder (plan section 1: k-dic strain RUN --method WG|CD|PLS1|PLS3|FE_triangle [--window N] --measure M [--sigma stationary|exact] [--axes X0,Y0,DEG[,yup]] --out DIR; KR-070 to KR-075, KR-103; track B, B10; lead ruling 51 1.9 (c)). The folder holds result_strain_refresults2.npz (S7's export_result with the gradients and native strains, refresults/2), strain_derived.npz (kdic-strain-derived/1), strain_sigma.npz when a sigma is computed (kdic-strain-sigma/1), this document, and manifest.json last. 'requested' holds the options as given and the other keys the applied values (ruling 13): window_points is the applied window (for PLS without --window the default 5 points, KR-070's m = 2; ruling 51 1.9 (d) (3)), stated with its basis in label; settings_id is that of the effective settings, row A9 included. vsg is KR-071's VSG of the applied setting (metrology.vsg) with its label, in mm per axis with an image scale. counts are the strain status over the run's frames and points (metrology.strain.STRAIN_STATUS: OK, NO_POINT, NO_WINDOW). derived names strain_derived.npz and its printed out-of-plane assumption (B1). scale_flag is KR-103's text when the x and y image scales differ beyond twice their combined standard uncertainty (B2), else null. scale_compared (required; FRZ A12, lead ruling 162) is true only when both axes' scales and uncertainties are given and KR-103's comparison ran: a null scale_flag means agreement when scale_compared is true and no comparison when it is false.",
+      "type": "object",
+      "required": ["schema", "release", "run", "settings_id", "method", "window_points", "measure", "requested", "label", "vsg", "counts", "derived", "sigma", "axes", "scale_flag", "scale_compared"],
+      "additionalProperties": false,
+      "properties": {
+        "schema": {"const": "kdic-strain/1"},
+        "release": {"$ref": "#/$defs/release"},
+        "run": {"$ref": "#/$defs/run"},
+        "settings_id": {"$ref": "#/$defs/sha256"},
+        "method": {"$ref": "#/$defs/method"},
+        "window_points": {"$ref": "#/$defs/window_or_null"},
+        "measure": {"$ref": "#/$defs/measure"},
+        "requested": {
+          "description": "The options as given: --window (null when absent), --sigma (null when absent), --axes as typed (null when absent).",
+          "type": "object", "required": ["window", "sigma", "axes"], "additionalProperties": false,
+          "properties": {"window": {"$ref": "#/$defs/window_or_null"}, "sigma": {"enum": ["stationary", "exact", null]}, "axes": {"$ref": "#/$defs/text_or_null"}}
+        },
+        "label": {"description": "The strain's label: measure, method with its GPG appendix, window and VSG with its estimate label (metrology.strain).", "$ref": "#/$defs/text"},
+        "vsg": {
+          "type": "object", "required": ["px", "mm", "label"], "additionalProperties": false,
+          "properties": {
+            "px": {"$ref": "#/$defs/positive_or_null"},
+            "mm": {"oneOf": [{"type": "null"}, {"type": "array", "prefixItems": [{"type": "number", "exclusiveMinimum": 0}, {"type": "number", "exclusiveMinimum": 0}], "minItems": 2, "items": false}]},
+            "label": {"$ref": "#/$defs/text"}
+          }
+        },
+        "counts": {
+          "type": "object", "required": ["frames", "points", "ok", "no_point", "no_window"], "additionalProperties": false,
+          "properties": {
+            "frames": {"type": "integer", "minimum": 1}, "points": {"type": "integer", "minimum": 1},
+            "ok": {"type": "integer", "minimum": 0}, "no_point": {"type": "integer", "minimum": 0}, "no_window": {"type": "integer", "minimum": 0}
+          }
+        },
+        "derived": {
+          "type": "object", "required": ["file", "assumption"], "additionalProperties": false,
+          "properties": {"file": {"const": "strain_derived.npz"}, "assumption": {"$ref": "#/$defs/text"}}
+        },
+        "sigma": {"$ref": "#/$defs/strain_sigma_link"},
+        "axes": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/user_axes"}]},
+        "scale_flag": {"$ref": "#/$defs/text_or_null"},
+        "scale_compared": {"type": "boolean"}
+      },
+      "allOf": [
+        {"if": {"properties": {"method": {"const": "WG"}}, "required": ["method"]}, "then": {"properties": {"window_points": {"type": "null"}, "requested": {"properties": {"sigma": {"type": "null"}}}, "sigma": {"properties": {"state": {"enum": ["computed", "not computed"]}, "sigma_method": {"enum": ["gradient covariance block", null]}}}}}},
+        {"if": {"properties": {"method": {"const": "CD"}}, "required": ["method"]}, "then": {"properties": {"window_points": {"const": 3}}}},
+        {"if": {"properties": {"method": {"enum": ["PLS1", "PLS3"]}}, "required": ["method"]}, "then": {"properties": {"window_points": {"type": "integer"}}}},
+        {"if": {"properties": {"method": {"enum": ["CD", "PLS1", "PLS3", "FE_triangle"]}}, "required": ["method"]}, "then": {"properties": {"sigma": {"properties": {"sigma_method": {"enum": ["stationary", "exact", null]}}}}}},
+        {"if": {"properties": {"method": {"enum": ["CD", "PLS1", "PLS3", "FE_triangle"]}, "requested": {"properties": {"sigma": {"type": "null"}}, "required": ["sigma"]}}, "required": ["method", "requested"]}, "then": {"properties": {"sigma": {"properties": {"state": {"const": "not requested"}}}}}},
+        {"if": {"properties": {"requested": {"properties": {"sigma": {"type": "string"}}, "required": ["sigma"]}}, "required": ["requested"]}, "then": {"properties": {"sigma": {"properties": {"state": {"enum": ["computed", "not computed"]}}}}}},
+        {"if": {"properties": {"requested": {"properties": {"axes": {"type": "null"}}, "required": ["axes"]}}, "required": ["requested"]}, "then": {"properties": {"axes": {"type": "null"}}}, "else": {"properties": {"axes": {"type": "object"}}}}
+      ]
+    },
+    "derived_array": {"description": "An (F, P) f8 array of strain_derived.npz.", "const": {"dtype": "f8", "shape": ["F", "P"]}},
+    "derived_point_array": {"description": "A (P,) f8 array of strain_derived.npz (a point coordinate).", "const": {"dtype": "f8", "shape": ["P"]}},
+    "strain_derived": {
+      "description": "The meta_json member of strain_derived.npz in a k-dic strain folder (KR-072 (a)(d), KR:716-734; KR-103; track B, B1, B2, B10; lead ruling 51 1.9 (c): the derived quantities and the --axes columns live here, never in result_strain_refresults2.npz, whose array names refresults/2 fixes, RESULTS_SCHEMA_v2.md section 2). Arrays, NaN where the point has no strain: e1, e2 the in-plane principal values of the run's measure and e3 from the printed assumption (D-81l: plane incompressibility, e3 = -(e1 + e2)); angle_deg the direction of e1; von_mises and tresca from the same tensor (KR:720); rotation_deg from the polar decomposition. With --axes the user-axes columns <name>_axes sit beside them: x_axes and y_axes (P), and u, v, the four gradients and exx, eyy, exy (F, P), lengths in axes.length_unit; without --axes there is none. definitions holds the text that defines each derived quantity, printed with the values.",
+      "type": "object",
+      "required": ["schema", "release", "run", "measure", "assumption", "definitions", "axes", "arrays"],
+      "additionalProperties": false,
+      "properties": {
+        "schema": {"const": "kdic-strain-derived/1"},
+        "release": {"$ref": "#/$defs/release"},
+        "run": {"$ref": "#/$defs/run"},
+        "measure": {"$ref": "#/$defs/measure"},
+        "assumption": {"description": "The out-of-plane assumption, printed on every output (B1; D-81l).", "$ref": "#/$defs/text"},
+        "definitions": {
+          "type": "object", "required": ["measure", "angle", "von_mises", "tresca", "rotation"], "additionalProperties": false,
+          "properties": {"measure": {"$ref": "#/$defs/text"}, "angle": {"$ref": "#/$defs/text"}, "von_mises": {"$ref": "#/$defs/text"}, "tresca": {"$ref": "#/$defs/text"}, "rotation": {"$ref": "#/$defs/text"}}
+        },
+        "axes": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/user_axes"}]},
+        "arrays": {
+          "type": "object",
+          "required": ["e1", "e2", "e3", "angle_deg", "von_mises", "tresca", "rotation_deg"],
+          "additionalProperties": false,
+          "properties": {
+            "e1": {"$ref": "#/$defs/derived_array"}, "e2": {"$ref": "#/$defs/derived_array"}, "e3": {"$ref": "#/$defs/derived_array"},
+            "angle_deg": {"$ref": "#/$defs/derived_array"}, "von_mises": {"$ref": "#/$defs/derived_array"}, "tresca": {"$ref": "#/$defs/derived_array"},
+            "rotation_deg": {"$ref": "#/$defs/derived_array"},
+            "x_axes": {"$ref": "#/$defs/derived_point_array"}, "y_axes": {"$ref": "#/$defs/derived_point_array"},
+            "u_axes": {"$ref": "#/$defs/derived_array"}, "v_axes": {"$ref": "#/$defs/derived_array"},
+            "dudx_axes": {"$ref": "#/$defs/derived_array"}, "dudy_axes": {"$ref": "#/$defs/derived_array"},
+            "dvdx_axes": {"$ref": "#/$defs/derived_array"}, "dvdy_axes": {"$ref": "#/$defs/derived_array"},
+            "exx_axes": {"$ref": "#/$defs/derived_array"}, "eyy_axes": {"$ref": "#/$defs/derived_array"}, "exy_axes": {"$ref": "#/$defs/derived_array"}
+          }
+        }
+      },
+      "if": {"properties": {"axes": {"type": "object"}}, "required": ["axes"]},
+      "then": {"properties": {"arrays": {"required": ["x_axes", "y_axes", "u_axes", "v_axes", "dudx_axes", "dudy_axes", "dvdx_axes", "dvdy_axes", "exx_axes", "eyy_axes", "exy_axes"]}}},
+      "else": {"properties": {"arrays": {"propertyNames": {"enum": ["e1", "e2", "e3", "angle_deg", "von_mises", "tresca", "rotation_deg"]}}}}
+    }
+  }
+}

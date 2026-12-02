@@ -1,0 +1,4 @@
+# setuptools build artefacts (make_env.ps1 and pip/uv builds write them into the source tree)
+build/
+dist/
+src/*.egg-info/

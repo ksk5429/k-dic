@@ -1,0 +1,5 @@
+# setuptools build artefacts and coverage data of the pykdic-gui distribution
+build/
+dist/
+src/*.egg-info/
+.coverage

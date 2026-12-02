@@ -1,0 +1,93 @@
+{
+ "displacement_floor_key": "2f886fb32e40ef6affc373624e747b62b2aa09f18a192d4ec6fce8e0540970c2",
+ "schema": "kdic-settings/1",
+ "settings": {
+  "acceptance": {
+   "k_acc": 1.83,
+   "rule": "noise_referenced",
+   "tau": null
+  },
+  "calibration": null,
+  "compat": {
+   "c_metric": false,
+   "float32_coefficients": false,
+   "gain": false,
+   "roi_erosion": false,
+   "tm_sqdiff_seed": false,
+   "unscaled_convergence": false
+  },
+  "criterion": {
+   "name": "ZNSSD"
+  },
+  "discontinuity": {
+   "alpha_field": null,
+   "level": 1
+  },
+  "image_filtering": [],
+  "interpolant": {
+   "boundary": "mirror",
+   "degree": 5,
+   "tap_rule": "correct"
+  },
+  "masks": [],
+  "optical_lowpass": "unknown",
+  "points": {
+   "coords": [],
+   "kind": "lattice",
+   "m": null,
+   "row": null,
+   "spacing": 21
+  },
+  "propagation": {
+   "batch": 128,
+   "breadth_first": false,
+   "guide_family": "affine6",
+   "guide_step": "auto",
+   "neighbourhood": 4,
+   "retry_ladder": 4
+  },
+  "provenance_of_choice": [],
+  "qoi": {
+   "measure": null,
+   "postfilter": "none",
+   "prefilter": "none",
+   "quantities": "displacement",
+   "strain_method": null,
+   "temporal_derivative": "none",
+   "window_points": null
+  },
+  "reference": {
+   "auto": null,
+   "average_n": 1,
+   "every": null,
+   "frame": 0,
+   "mode": "single",
+   "step": null
+  },
+  "roi": null,
+  "scale": null,
+  "seeding": {
+   "feature_fallback": "orb",
+   "method": "fft_zncc",
+   "positions": [],
+   "rotation_range_deg": 15.0,
+   "rotation_step_deg": 5.0,
+   "uniqueness_ratio": 1.1
+  },
+  "shape_function": {
+   "family": "affine6",
+   "solver": "icgn"
+  },
+  "solver": {
+   "fallback": "none",
+   "max_iter": 50,
+   "tol_px": 1e-05
+  },
+  "subset": {
+   "shape": "square",
+   "size": 21,
+   "weighting": "uniform"
+  }
+ },
+ "settings_id": "6a5c91dfdd81d9ab06a523c13e69ed85c0581cebaed4f4e6db04fe003f6d282e"
+}

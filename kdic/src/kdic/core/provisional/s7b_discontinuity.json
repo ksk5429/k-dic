@@ -1,0 +1,921 @@
+{
+ "schema": "kdic-provisional-discontinuity/1",
+ "id": "S7b.discontinuity_level1",
+ "state": "PROVISIONAL",
+ "alpha_field": 0.001,
+ "label": "PROVISIONAL alpha_field = 1e-3 per frame (plan S7b rule 2, [prop]); derived from theory only; core/discontinuity.py reads it when Discontinuity.alpha_field is None, until plan S5.5a freezes it",
+ "basis": "theory (plan S7b section 2 rule 2; track D, D0 and Constants). Written by the S7b track D builder on 2026-10-28 before any K-DIC run of track D and never adjusted after a K-DIC output (PLAN:518-521; LAB_RELEASE_FULL.md:226-230).",
+ "n_tests": 10,
+ "r_max": 0.371,
+ "r_max_source": "lane/S6.1 plans/S6_1_DESIGN.md section 5.2 item 1 (cited, not a new constant; rule 2, lead ruling 20)",
+ "derivation": {
+  "bonferroni": "t = 10 one-sided tests per point: (a) 1, (b) 1, (c) 8 (u and v, the x and y lattice axes, two sign patterns). alpha_test = alpha_field / (N_px(ROI) x t), z = scipy.stats.norm.isf(alpha_test). N_px(ROI) is the pixel count of the run's frame-0 ROI (the whole image without one), so the threshold is a function of the settings and the ROI only (rule 1). By the union bound (no independence), an intact frame with n_requested points carries any flag with probability <= n_requested x t x alpha_test = field_bound = alpha_field x n_requested / N_px(ROI); a point list longer than N_px(ROI) states its larger bound, never a lower threshold. Example: N_px = 1e6 gives z = 6.361.",
+  "test_a": {
+   "statistic": "r_a = mean over the subset's N pixels of e_k^2 / (s1 + s2 + s_i), with e_k = (f_k - mean f) - lambda (g_k - mean g) the subset residual in grey levels after mean removal and the norm-ratio gain lambda = ||f - mean f|| / ||g - mean g|| (rule 3; sum e_k^2 = N var_f ZNSSD), s1, s2 the S5 noise model's mean reference and current noise variances over the subset (metrology.uncertainty.residual_noise) and s_i S6's interpolation term of ZNSSD0 (core.accept.interpolation_variance: the spline error that a correct registration leaves in the residual, which S6 measured at 0.93-1.04 of the true residual). residual_norm (KR-217, rule 3) is sqrt(mean e_k^2 / (s1 + s2)) and leaves s_i out, as rule 3 says; test (a) adds it so that its null holds where the interpolation error is not negligible against the noise (16-bit low-noise images). Changed 2026-10-31 under lead ruling 78 (a) (step I class 6: on S8 B's intact sinusoidal VSG fixture test (a) flagged 90 of 169 points against a field bound of 1.8e-5, because an affine subset leaves a second-order misfit that the null does not hold): e_k is first replaced by its residual after a least-squares fit on the directions of a smooth warp one order above the run's basis (core.residual.beyond_smooth: f_x and f_y times every monomial of the scaled subset coordinates up to the basis degree + 1, with the constant and f for the grey-level offset and gain); test (b)'s own ratio is scaled by the same share. Each step removes a unit vector's component, so the statistic never exceeds the one above for any data: the null, the threshold and the field bound stand. In an affine run the projection is skipped where the guide shows no curvature across p (core.discontinuity_sides.hessian: the gradient difference of p's left and right predicting nodes over their distance, per lattice axis): when the grey-level misfit that this curvature predicts for the subset, less its fit on the run's own directions, is below 1 / nu of the noise (one of the nu degrees of freedom; the null above already leaves 2 + n_p of them unremoved), test (a) reads e itself, so a straddler between rigid or affine faces keeps its full power. D0's power_a (computed before this change from the affine misfit) is an upper bound for the new statistic; D6 and D7 are re-run on the change.",
+   "null": "r_a ~ chi2(nu) / nu, nu = N / (c_rho c_h): the chi-square model of provisional/s6_k_acc.json (moments of ||e||^2 matched). c_h = 4/3 (Poisson-limited noise over a uniform grey-level spread) and c_rho = 1.48 (the largest spread the S5 model still labels 'independent') are read from s6_k_acc.json's derivation; with a 'correlated' model c_rho = the sum of rho^2 over the model's lag table (lag 0 included), which S6.1's correlated k_acc replaces when it lands (rule 2).",
+   "threshold": "fires when r_a > scipy.stats.chi2.isf(alpha_test, nu) / nu. Conservative: the 2 + n_p degrees of freedom absorbed by the mean, the gain and the fitted warp are not removed, and the noise smoothing of sub-pixel interpolation is ignored (both lower r_a). Example: S = 21, N_px = 1e6: nu = 223.5, threshold 1.724.",
+   "power": "a straddling subset adds the noise-free misfit d_k of its fitted shape function to e_k: N r_a c ~ c chi2'(nu, lambda_a) with lambda_a = sum_k d_k^2 / (c (s1 + s2 + s_i)); power_a = scipy.stats.ncx2.sf(nu x threshold, nu, lambda_a) (planner's linear estimate for a step J at the centre: sum d_k^2 about N (0.25 J |grad f|)^2). d_k: the least-squares misfit of the run's shape function to the dense record's noise-free warp over the subset, mapped to grey levels through the noise-free reference render's gradient (D0).",
+   "roi_edge": "ROI edge (lead rulings 105 (e), 112 (c)): in a run with a ROI, r_a's mean, its projection beyond the smooth warp, its share and the curvature-misfit gate are taken over the subset pixels at Chebyshev distance greater than track M's exclusion margin (pixel_mask.exclusion_margin at the run's interpolant degree and w_max, rule 7: 11 px at degree 3 and 19 px at degree 5 for w_max = 1e-3) from every pixel outside the ROI, and the threshold is chi2.isf(alpha_test, nu f) / (nu f), f the kept fraction (the full-subset threshold where f = 1); a point that keeps no pixel is not judged by (a). Reason: beyond a ROI that ends at a specimen's edge the current image holds content that does not follow the motion, and the interpolant's samples within the margin carry it (VD-SY-4PB with its material mask: 59.6 to 78.8 times the noise on the subset's edge row, about 1 on its other rows); the reference is read at whole pixels. The level holds over the kept pixels; the cost is (a)'s power from the dropped pixels only. The kept pixels leave no per-point record (TEST_BITS and the block's keys are pinned)."
+  },
+  "test_b": {
+   "statistic": "r_b = znssd_ratio(p) / max(median over N_b(p) of the nodes' znssd_ratio, c), c the floor of the null below (a flag then implies ratio_p > t_b c, so the bound holds without its median term; added 2026-10-29 after T1 on 3ad19d4e: on a noise-free integer roll, KR-043a, every ratio is at rounding level, the nodes' 2 (1 - ZNCC) of either sign, and a bare median gave r_b = inf at intact points), N_b(p) = the accepted guide nodes (CONVERGED, never MASKED) at Chebyshev distance <= g from p; a node's ratio is S6's ZNSSD / ZNSSD0 at its converged guide warp (ZNSSD = 2 (1 - ZNCC), ZNSSD0 = core.accept.predicted_znssd0 with the interpolation term). Not run at a point with an empty N_b(p). Without a noise model (no ZNSSD0) the ratio is ZNSSD itself and the floor is 0 (no r_b where the median is <= 0; ZNSSD's scale is unknown), whose null then assumes an equal signal-to-noise ratio over N_b(p) (stated, a rare path: S6 estimates single-image noise when none is given).",
+   "null": "each ratio ~ chi2(nu) / nu (test (a)'s nu). No independence is assumed between p and its neighbours or among the neighbours: P(r_b > t) <= P(ratio_p > t c) + P(median < c) and, with F the chi2(nu)/nu distribution function, P(median of m < c) <= P(at least ceil(m/2) of m below c) <= (m / ceil(m/2)) F(c) <= 2 F(c) (Markov's inequality on the count).",
+   "threshold": "c = scipy.stats.chi2.ppf(alpha_test / 4, nu) / nu and t_b = (scipy.stats.chi2.isf(alpha_test / 2, nu) / nu) / c, so P(r_b > t_b) <= alpha_test / 2 + 2 alpha_test / 4 = alpha_test. Example: S = 21, N_px = 1e6: t_b = 3.491.",
+   "roi_edge": "ROI edge: (b) is not judged at a point whose subset holds a pixel within that margin (its ratio is S6's over the whole subset)."
+  },
+  "test_c": {
+   "statistic": "along each lattice axis, in p's nearest guide-lattice row (x axis) or column (y axis) (rounding p's coordinate to the lattice step g, a tie at exactly half a step to the lower index), the nearest accepted guide node on each side at axial distance >= S (ties by node index) predicts p's u and v: pred = u_n + u_x,n (x_p - x_n) + u_y,n (y_p - y_n) (likewise v). Miss m_i = pred_i - value_p. sigma_pred,i^2 = sigma_p^2 + d^T Sigma_n d, d = (1, x_p - x_n, y_p - y_n) over the node's (u, u_x, u_y) block (or v's) of its full parameter covariance (metrology.uncertainty.point_covariance at the guide's converged warp, true units; no correlation credit). Subsets at axial distance >= S share no pixel with p's subset, so the node's and p's errors are independent up to the interpolant's reach.",
+   "fires": "for a component and an axis: m_1 > z sigma_pred,1 and m_2 < -z sigma_pred,2, or the opposite signs (p's value lies between the two sides). Each of the 8 sign patterns is a one-sided test whose null probability is <= P(m_1 > z sigma_pred,1) = alpha_test under the normal model (smooth gradients give no miss; a smooth curvature misses with one sign on both sides).",
+   "not_run": "FA-GN runs (no predicted sigma, ruling 19 (d)); a point without sigma_u or sigma_v; a run without a noise model; a point whose own r_t, or either predictor's, exceeds r_max (rule 2's r_t gate, ruling 20); without a predictor on either side the axis is not tested. Changed 2026-10-31 under lead ruling 78 (a) (step I class 6): a node predicts only when a usable node lies beyond it (away from p) in the same lattice row or column, and a miss counts beyond z sigma_pred + s, s = |h_aa| d_a^2 / 2 + |h_ab d_a d_b| the node's smooth-field allowance (core.discontinuity_sides.allowance: the Hessian column along the axis from the gradient difference of the node and that neighbour, d = p - node). The first-order prediction misses an intact field by its second-order term, with opposite signs across an inflection (S8 B's inputs fixture, u = 0.5 sin(2 pi x / 96), 48 points flagged by (c) alone) or by u_xy d_a d_b off p's row; both nodes of the estimate lie on the node's side of p, so a step's faces give s = 0. D0's power_c (computed before this change) assumed s = 0; D6 and D7 are re-run on the change.",
+   "r_t_gate": "r_max = 0.371, cited from lane/S6.1 plans/S6_1_DESIGN.md section 5.2 item 1 (the validity limit of S6.1's expansion), not a new constant. On code without S6.1 no batch carries r_t: the block's basis says 'r_t gate not available (S6.1 not on main)', test (c) runs as on S6 and counts.by_test.c_r_t_gate_not_available counts the points where it ran (risk 13).",
+   "power": "joint: with D = (d_1, d_2) the noise-free misses (from the dense record) and the two misses' covariance [[s_1^2, sigma_p^2], [sigma_p^2, s_2^2]] (both share p's own error -e_p, so their correlation is +sigma_p^2 / (s_1 s_2)), power_c = P(m_1 > z s_1, m_2 < -z s_2) + P(m_1 < -z s_1, m_2 > z s_2) from scipy.stats.multivariate_normal; it is below either single miss's power."
+  },
+  "judged_test": "each point's judged test is the single test with the largest predicted power there (a lower bound for 'any test', no union credit); at a point where test (c) does not run its power is 0.",
+  "shared_noise_model": "every test of a run shares the run's noise model, estimated from the case's static frames before the tests; each predicted power is computed at the end of the model's 1 - 1e-4 confidence interval that lowers it, which adds at most 1e-4 to any bound of D6-D8.",
+  "single_image_own_node": "Single-image path (lead rulings 112 (c)(1) and 118 (a)(3), (6); plans/logs/STEPI_DISC3.md 8.1): on a run whose noise model is S5's single-image estimate (tests (a) and (b) not run), a CONVERGED judged point whose own guide nodes (Chebyshev distance < g: its node at a node, its cell's corners in a cell) exist and are all unsolved or unreached (a status other than CONVERGED, REJECTED_NOISE or MASKED) is flagged DISCONTINUITY with no test bit, its prior status CONVERGED kept (discontinuity_sides.own_unsolved, GuidePredictors.unsolved, point_tests). Lead ruling 123 (a) (plans/logs/STEPI_DISC3.md, round 5): such a point is flagged only where the guide solved a node in its neighbourhood, a node inside its subset (Chebyshev distance < S / 2), an own node or a lattice neighbour of one (GuidePredictors.neighbours, the guide's own spread), whose status is CONVERGED or a solve that failed (not NOT_REACHED, REJECTED_NOISE or MASKED); an unsolved or unreached own node is then a local hole, not a guide that never spread. Where the rule spares an accepted point for want of such a node, tests (a) and (b)'s state says 'crack check by the guide not available for K points: the guide reached N of M nodes' (K the points spared in the frame, N the guide nodes not NOT_REACHED or MASKED, M all its nodes; lead ruling 125 (c)). A node refused as noise does not count, for the reason of DISC2's gate (S6's noise judgement on that path has no bound). Its cost on crack-free static images, beside ruling 118 (a)'s cost of the single-image path (lead ruling 127 (b)): analysed as single images (no noise model), S8v's Star floor pairs ST2 S 9 line, ST4 S 9 line, ST4 S 39 line and ST4 S 9 band have 1, 1, 1 and 3 accepted points withheld (6 of the 11916 points their static-pair runs accept); the rule withholds a point and never gives a number (ruling 87 (c)). The floor of static images is measured with the noise model of those same images (metrology.floors.static_floor), so the rule does not run there. The flag carries no test bit; the record's diagnostics name it in words ('own guide nodes unsolved')."
+ },
+ "d0": {
+  "state": "written 2026-10-29 (round 4, lead ruling 58 brief 4.18 D-a) by validation/s7b/d0_track_d.py before any K-DIC run of D6, D7 and D8, on the record, the clean renders, VD-SY-TR's static pair and M's w_max (lane/S7b 7f64f39b); never adjusted after a K-DIC output",
+  "record": "validation/s7b/records/edge_crack_dense_truth.npz (verifier V1, lane/S7b-V 4b701bbb, on lane/S7b by LA-1 f6429065); read as data; its hash is checked first and a missing or changed record fails the test",
+  "record_sha256": "2a53692b01a4a1adcaa7fa7c8d08654ae83c846323d20b3f303b1a651e6b90d8",
+  "judged_power": "S7.kr090a_judge_power",
+  "false_fail": "S7.kr090a_false_fail",
+  "noise_model": "every data test of D builds the run's noise model from a static pair before any test: VD-SY-LOWC from its own img_00 and img_01 (t = 0.0, an independent re-render); every other dicbench v2 case (TR, BAR, 4PB, CANT, SIN, CRACK) from VD-SY-TR's img_00 and img_01, because their truth.json 'noise' blocks are the same camera (Poisson, full well 1e4 e, read noise 7 e, 16 bit), so one variance curve of the grey level serves them all; kdic.image.noise_model.build_noise_model(reference_static=pair, current_static=pair)",
+  "full_width_step": "a step across the whole ROI width disconnects the guide (one seed per component; ruling 53 1.9 (e)): beyond it no guide node is reached, so test (c) has no predictor on the far side and its predicted power there is 0; the D7 splice is judged by tests (a) and (b) on that side, and D7 reports the far side's reach (points NOT_REACHED, by count)",
+  "assertions": {
+   "rule": "S7.kr090a_false_fail is split into equal shares over the assertions below that are judged: a detection assertion is judged when its J' is not empty, a false-alarm assertion always; the count A and the share 1e-3 / A are written here with J' before any D6-D8 run",
+   "D6": [
+    "D6.detect.any (J', any test)",
+    "D6.detect.a (test (a)'s own J', test (a) alone)",
+    "D6.false_alarm.any (flags outside the straddlers and R_tip, the case's four frames)",
+    "D6.false_alarm.a (the same, test (a) alone)"
+   ],
+   "D7": [
+    "D7.detect.any.<t>.S<S> and D7.detect.a.<t>.S<S> for t in {0.1, 0.5} px and S in {21, 31, 41} (12)",
+    "D7.false_alarm.any (flags outside |y - 299.5| < S / 2 over every D7 run)",
+    "D7.false_alarm.a (the same, test (a) alone)"
+   ],
+   "D8": [
+    "D8.false_alarm.any (VD-SY-TR frames 1-11, BAR 1-4, 4PB 1-4, CANT 1-4, LOWC 1-11 against img_00: F = 34 frames)",
+    "D8.false_alarm.a (the same, test (a) alone)",
+    "D8.sin.any (VD-SY-SIN frames 1-4, flags where test (c)'s noise-free misses stay below (z - z(0.999)) sigma_pred)",
+    "D8.sin.a (the same, test (a) alone)"
+   ],
+   "count_listed": 22,
+   "count_judged": 16,
+   "share": 6.25e-05,
+   "judged": [
+    "D6.detect.any",
+    "D6.detect.a",
+    "D7.detect.any.0.5.S21",
+    "D7.detect.a.0.5.S21",
+    "D7.detect.any.0.5.S31",
+    "D7.detect.a.0.5.S31",
+    "D7.detect.any.0.5.S41",
+    "D7.detect.a.0.5.S41",
+    "D6.false_alarm.any",
+    "D6.false_alarm.a",
+    "D7.false_alarm.any",
+    "D7.false_alarm.a",
+    "D8.false_alarm.any",
+    "D8.false_alarm.a",
+    "D8.sin.any",
+    "D8.sin.a"
+   ],
+   "not_judged": [
+    "D7.detect.any.0.1.S21",
+    "D7.detect.a.0.1.S21",
+    "D7.detect.any.0.1.S31",
+    "D7.detect.a.0.1.S31",
+    "D7.detect.any.0.1.S41",
+    "D7.detect.a.0.1.S41"
+   ]
+  },
+  "r_tip": [
+   [
+    4,
+    440,
+    319
+   ]
+  ],
+  "j": {
+   "D6.detect.any": {
+    "1": 0,
+    "2": 41,
+    "3": 95,
+    "4": 107
+   },
+   "D6.detect.a": {
+    "1": 0,
+    "2": 36,
+    "3": 94,
+    "4": 107
+   },
+   "D7.detect.any.0.1.S21": {
+    "2": 0
+   },
+   "D7.detect.a.0.1.S21": {
+    "2": 0
+   },
+   "D7.detect.any.0.1.S31": {
+    "2": 0
+   },
+   "D7.detect.a.0.1.S31": {
+    "2": 0
+   },
+   "D7.detect.any.0.1.S41": {
+    "2": 0
+   },
+   "D7.detect.a.0.1.S41": {
+    "2": 0
+   },
+   "D7.detect.any.0.5.S21": {
+    "6": 258
+   },
+   "D7.detect.a.0.5.S21": {
+    "6": 258
+   },
+   "D7.detect.any.0.5.S31": {
+    "6": 225
+   },
+   "D7.detect.a.0.5.S31": {
+    "6": 225
+   },
+   "D7.detect.any.0.5.S41": {
+    "6": 157
+   },
+   "D7.detect.a.0.5.S41": {
+    "6": 157
+   }
+  },
+  "j_thinned": {
+   "D6.detect.any": [
+    {
+     "frame": 2,
+     "x": 55.0,
+     "y": 286.0,
+     "test": "a",
+     "power": 0.9999999853739454
+    },
+    {
+     "frame": 3,
+     "x": 132.0,
+     "y": 286.0,
+     "test": "a",
+     "power": 1.0
+    },
+    {
+     "frame": 3,
+     "x": 209.0,
+     "y": 286.0,
+     "test": "a",
+     "power": 1.0
+    },
+    {
+     "frame": 3,
+     "x": 286.0,
+     "y": 286.0,
+     "test": "a",
+     "power": 1.0
+    },
+    {
+     "frame": 4,
+     "x": 363.0,
+     "y": 286.0,
+     "test": "a",
+     "power": 1.0
+    },
+    {
+     "frame": 4,
+     "x": 440.0,
+     "y": 297.0,
+     "test": "a",
+     "power": 0.9999919393554348
+    }
+   ],
+   "D6.detect.a": [
+    {
+     "frame": 2,
+     "x": 55.0,
+     "y": 286.0,
+     "test": "a",
+     "power": 0.9999999853739454
+    },
+    {
+     "frame": 3,
+     "x": 132.0,
+     "y": 286.0,
+     "test": "a",
+     "power": 1.0
+    },
+    {
+     "frame": 3,
+     "x": 209.0,
+     "y": 286.0,
+     "test": "a",
+     "power": 1.0
+    },
+    {
+     "frame": 3,
+     "x": 286.0,
+     "y": 286.0,
+     "test": "a",
+     "power": 1.0
+    },
+    {
+     "frame": 4,
+     "x": 363.0,
+     "y": 286.0,
+     "test": "a",
+     "power": 1.0
+    },
+    {
+     "frame": 4,
+     "x": 440.0,
+     "y": 297.0,
+     "test": "a",
+     "power": 0.9999919393554348
+    }
+   ],
+   "D7.detect.any.0.5.S21": [
+    {
+     "frame": 6,
+     "x": 84.0,
+     "y": 294.0,
+     "test": "a",
+     "power": 0.9997685119023456
+    },
+    {
+     "frame": 6,
+     "x": 147.0,
+     "y": 294.0,
+     "test": "a",
+     "power": 0.9999999649398933
+    },
+    {
+     "frame": 6,
+     "x": 217.0,
+     "y": 294.0,
+     "test": "a",
+     "power": 0.9999999993393349
+    },
+    {
+     "frame": 6,
+     "x": 280.0,
+     "y": 294.0,
+     "test": "a",
+     "power": 1.0
+    },
+    {
+     "frame": 6,
+     "x": 343.0,
+     "y": 294.0,
+     "test": "a",
+     "power": 0.9999999713997316
+    },
+    {
+     "frame": 6,
+     "x": 406.0,
+     "y": 294.0,
+     "test": "a",
+     "power": 0.9999999935433225
+    },
+    {
+     "frame": 6,
+     "x": 469.0,
+     "y": 294.0,
+     "test": "a",
+     "power": 0.9999999968634586
+    },
+    {
+     "frame": 6,
+     "x": 532.0,
+     "y": 294.0,
+     "test": "a",
+     "power": 1.0
+    },
+    {
+     "frame": 6,
+     "x": 595.0,
+     "y": 294.0,
+     "test": "a",
+     "power": 0.999999999999998
+    },
+    {
+     "frame": 6,
+     "x": 658.0,
+     "y": 294.0,
+     "test": "a",
+     "power": 0.9999998556815879
+    },
+    {
+     "frame": 6,
+     "x": 735.0,
+     "y": 294.0,
+     "test": "a",
+     "power": 0.9999999919908468
+    },
+    {
+     "frame": 6,
+     "x": 798.0,
+     "y": 294.0,
+     "test": "a",
+     "power": 0.9999999999999396
+    },
+    {
+     "frame": 6,
+     "x": 861.0,
+     "y": 294.0,
+     "test": "a",
+     "power": 0.9999999939706569
+    },
+    {
+     "frame": 6,
+     "x": 924.0,
+     "y": 294.0,
+     "test": "a",
+     "power": 1.0
+    }
+   ],
+   "D7.detect.a.0.5.S21": [
+    {
+     "frame": 6,
+     "x": 84.0,
+     "y": 294.0,
+     "test": "a",
+     "power": 0.9997685119023456
+    },
+    {
+     "frame": 6,
+     "x": 147.0,
+     "y": 294.0,
+     "test": "a",
+     "power": 0.9999999649398933
+    },
+    {
+     "frame": 6,
+     "x": 217.0,
+     "y": 294.0,
+     "test": "a",
+     "power": 0.9999999993393349
+    },
+    {
+     "frame": 6,
+     "x": 280.0,
+     "y": 294.0,
+     "test": "a",
+     "power": 1.0
+    },
+    {
+     "frame": 6,
+     "x": 343.0,
+     "y": 294.0,
+     "test": "a",
+     "power": 0.9999999713997316
+    },
+    {
+     "frame": 6,
+     "x": 406.0,
+     "y": 294.0,
+     "test": "a",
+     "power": 0.9999999935433225
+    },
+    {
+     "frame": 6,
+     "x": 469.0,
+     "y": 294.0,
+     "test": "a",
+     "power": 0.9999999968634586
+    },
+    {
+     "frame": 6,
+     "x": 532.0,
+     "y": 294.0,
+     "test": "a",
+     "power": 1.0
+    },
+    {
+     "frame": 6,
+     "x": 595.0,
+     "y": 294.0,
+     "test": "a",
+     "power": 0.999999999999998
+    },
+    {
+     "frame": 6,
+     "x": 658.0,
+     "y": 294.0,
+     "test": "a",
+     "power": 0.9999998556815879
+    },
+    {
+     "frame": 6,
+     "x": 735.0,
+     "y": 294.0,
+     "test": "a",
+     "power": 0.9999999919908468
+    },
+    {
+     "frame": 6,
+     "x": 798.0,
+     "y": 294.0,
+     "test": "a",
+     "power": 0.9999999999999396
+    },
+    {
+     "frame": 6,
+     "x": 861.0,
+     "y": 294.0,
+     "test": "a",
+     "power": 0.9999999939706569
+    },
+    {
+     "frame": 6,
+     "x": 924.0,
+     "y": 294.0,
+     "test": "a",
+     "power": 1.0
+    }
+   ],
+   "D7.detect.any.0.5.S31": [
+    {
+     "frame": 6,
+     "x": 55.0,
+     "y": 286.0,
+     "test": "a",
+     "power": 0.9999769927305214
+    },
+    {
+     "frame": 6,
+     "x": 132.0,
+     "y": 286.0,
+     "test": "a",
+     "power": 0.9999911465170128
+    },
+    {
+     "frame": 6,
+     "x": 209.0,
+     "y": 286.0,
+     "test": "a",
+     "power": 0.9999679687873243
+    },
+    {
+     "frame": 6,
+     "x": 319.0,
+     "y": 286.0,
+     "test": "a",
+     "power": 0.9999999938219106
+    },
+    {
+     "frame": 6,
+     "x": 396.0,
+     "y": 286.0,
+     "test": "a",
+     "power": 1.0
+    },
+    {
+     "frame": 6,
+     "x": 473.0,
+     "y": 286.0,
+     "test": "a",
+     "power": 0.9999999999999933
+    },
+    {
+     "frame": 6,
+     "x": 550.0,
+     "y": 286.0,
+     "test": "a",
+     "power": 1.0
+    },
+    {
+     "frame": 6,
+     "x": 627.0,
+     "y": 286.0,
+     "test": "a",
+     "power": 0.9999998444137591
+    },
+    {
+     "frame": 6,
+     "x": 704.0,
+     "y": 286.0,
+     "test": "a",
+     "power": 1.0
+    },
+    {
+     "frame": 6,
+     "x": 781.0,
+     "y": 286.0,
+     "test": "a",
+     "power": 1.0
+    },
+    {
+     "frame": 6,
+     "x": 858.0,
+     "y": 286.0,
+     "test": "a",
+     "power": 0.9999999999998403
+    },
+    {
+     "frame": 6,
+     "x": 935.0,
+     "y": 286.0,
+     "test": "a",
+     "power": 1.0
+    }
+   ],
+   "D7.detect.a.0.5.S31": [
+    {
+     "frame": 6,
+     "x": 55.0,
+     "y": 286.0,
+     "test": "a",
+     "power": 0.9999769927305214
+    },
+    {
+     "frame": 6,
+     "x": 132.0,
+     "y": 286.0,
+     "test": "a",
+     "power": 0.9999911465170128
+    },
+    {
+     "frame": 6,
+     "x": 209.0,
+     "y": 286.0,
+     "test": "a",
+     "power": 0.9999679687873243
+    },
+    {
+     "frame": 6,
+     "x": 319.0,
+     "y": 286.0,
+     "test": "a",
+     "power": 0.9999999938219106
+    },
+    {
+     "frame": 6,
+     "x": 396.0,
+     "y": 286.0,
+     "test": "a",
+     "power": 1.0
+    },
+    {
+     "frame": 6,
+     "x": 473.0,
+     "y": 286.0,
+     "test": "a",
+     "power": 0.9999999999999933
+    },
+    {
+     "frame": 6,
+     "x": 550.0,
+     "y": 286.0,
+     "test": "a",
+     "power": 1.0
+    },
+    {
+     "frame": 6,
+     "x": 627.0,
+     "y": 286.0,
+     "test": "a",
+     "power": 0.9999998444137591
+    },
+    {
+     "frame": 6,
+     "x": 704.0,
+     "y": 286.0,
+     "test": "a",
+     "power": 1.0
+    },
+    {
+     "frame": 6,
+     "x": 781.0,
+     "y": 286.0,
+     "test": "a",
+     "power": 1.0
+    },
+    {
+     "frame": 6,
+     "x": 858.0,
+     "y": 286.0,
+     "test": "a",
+     "power": 0.9999999999998403
+    },
+    {
+     "frame": 6,
+     "x": 935.0,
+     "y": 286.0,
+     "test": "a",
+     "power": 1.0
+    }
+   ],
+   "D7.detect.any.0.5.S41": [
+    {
+     "frame": 6,
+     "x": 154.0,
+     "y": 280.0,
+     "test": "a",
+     "power": 0.9999796844492977
+    },
+    {
+     "frame": 6,
+     "x": 322.0,
+     "y": 280.0,
+     "test": "a",
+     "power": 0.9999988657134427
+    },
+    {
+     "frame": 6,
+     "x": 448.0,
+     "y": 280.0,
+     "test": "a",
+     "power": 0.9999328757699072
+    },
+    {
+     "frame": 6,
+     "x": 546.0,
+     "y": 280.0,
+     "test": "a",
+     "power": 0.9999999999222188
+    },
+    {
+     "frame": 6,
+     "x": 644.0,
+     "y": 280.0,
+     "test": "a",
+     "power": 0.9999861814955954
+    },
+    {
+     "frame": 6,
+     "x": 770.0,
+     "y": 280.0,
+     "test": "a",
+     "power": 0.9999999159607422
+    },
+    {
+     "frame": 6,
+     "x": 910.0,
+     "y": 280.0,
+     "test": "a",
+     "power": 0.9999997676555408
+    },
+    {
+     "frame": 6,
+     "x": 70.0,
+     "y": 294.0,
+     "test": "a",
+     "power": 1.0
+    },
+    {
+     "frame": 6,
+     "x": 238.0,
+     "y": 294.0,
+     "test": "a",
+     "power": 1.0
+    }
+   ],
+   "D7.detect.a.0.5.S41": [
+    {
+     "frame": 6,
+     "x": 154.0,
+     "y": 280.0,
+     "test": "a",
+     "power": 0.9999796844492977
+    },
+    {
+     "frame": 6,
+     "x": 322.0,
+     "y": 280.0,
+     "test": "a",
+     "power": 0.9999988657134427
+    },
+    {
+     "frame": 6,
+     "x": 448.0,
+     "y": 280.0,
+     "test": "a",
+     "power": 0.9999328757699072
+    },
+    {
+     "frame": 6,
+     "x": 546.0,
+     "y": 280.0,
+     "test": "a",
+     "power": 0.9999999999222188
+    },
+    {
+     "frame": 6,
+     "x": 644.0,
+     "y": 280.0,
+     "test": "a",
+     "power": 0.9999861814955954
+    },
+    {
+     "frame": 6,
+     "x": 770.0,
+     "y": 280.0,
+     "test": "a",
+     "power": 0.9999999159607422
+    },
+    {
+     "frame": 6,
+     "x": 910.0,
+     "y": 280.0,
+     "test": "a",
+     "power": 0.9999997676555408
+    },
+    {
+     "frame": 6,
+     "x": 70.0,
+     "y": 294.0,
+     "test": "a",
+     "power": 1.0
+    },
+    {
+     "frame": 6,
+     "x": 238.0,
+     "y": 294.0,
+     "test": "a",
+     "power": 1.0
+    }
+   ]
+  },
+  "rho_max": 0.002001,
+  "k_max": {
+   "D6.detect.any": {
+    "k_max": 0,
+    "holds_to_rho": 0.9,
+    "power_vs_detector_0.8": 0.26214399999999993
+   },
+   "D6.detect.a": {
+    "k_max": 0,
+    "holds_to_rho": 0.9,
+    "power_vs_detector_0.8": 0.26214399999999993
+   },
+   "D7.detect.any.0.5.S21": {
+    "k_max": 1,
+    "holds_to_rho": 0.9,
+    "power_vs_detector_0.8": 0.19791209299968016
+   },
+   "D7.detect.a.0.5.S21": {
+    "k_max": 1,
+    "holds_to_rho": 0.9,
+    "power_vs_detector_0.8": 0.19791209299968016
+   },
+   "D7.detect.any.0.5.S31": {
+    "k_max": 1,
+    "holds_to_rho": 0.9,
+    "power_vs_detector_0.8": 0.27487790694400016
+   },
+   "D7.detect.a.0.5.S31": {
+    "k_max": 1,
+    "holds_to_rho": 0.9,
+    "power_vs_detector_0.8": 0.27487790694400016
+   },
+   "D7.detect.any.0.5.S41": {
+    "k_max": 1,
+    "holds_to_rho": 0.9,
+    "power_vs_detector_0.8": 0.4362076159999997
+   },
+   "D7.detect.a.0.5.S41": {
+    "k_max": 1,
+    "holds_to_rho": 0.9,
+    "power_vs_detector_0.8": 0.4362076159999997
+   }
+  },
+  "script": "validation/s7b/d0_track_d.py",
+  "output": "validation/s7b/d0_track_d_out.json",
+  "method": {
+   "fit": "a converged subset's noise-free warp is the linearised IC-GN minimum: the least-squares fit, in grey levels, of the run's shape function (affine6) to b_k = grad f . w(x_k) (w the noise-free warp: the dense record for VD-SY-CRACK, the commanded step for the D7 splice, the truth.json formula for VD-SY-SIN, checked against truth_kk.npz), with the offset and gain directions of ZNSSD (1, f - mean f) removed; grad f by central differences of the clean reference render (it under-states the B-spline gradient of a 6 px speckle, so the misfit and the powers are low, not high). Its residual is d_k of test (a); its centre value is the tested value of test (c). The IC-GN minimum in grey levels is never above a displacement-space fit's misfit, so this choice lowers the predicted power",
+   "noise": "s1 + s2 = the mean over the subset of var_ref(f) + var_cur(f) (the static-pair model at the clean grey levels; g(x + w) = f(x) noise-free); s_i = the mean of half_pixel_error(clean current)^2 at floor(centre + w) (S6's table, whose expectation on the noisy image is this); the interval: each bin variance has relative standard error sqrt(2 / (n - 1)), n the smallest bin count, so the true variance lies within the model's x (1 +- eps), eps = z(1 - 1e-4 / 2) sqrt(2 / (n - 1)); every power of J is taken at the end that lowers it, every R_tip and SIN-region probability at the end that raises it",
+   "power_a": "power_a = ncx2.sf(nu thr (s_e + s_i) / (s_t + s_i), nu, sum d_k^2 / (c (s_t + s_i))), s_e the model's s1 + s2, s_t the true one at either end of the interval, c = N / nu",
+   "power_c": "the joint opposite-sign power of the constants file (Owen's T bivariate normal), sigma_p and the nodes' full covariance from metrology.uncertainty.point_covariance at the noise-free warps on the clean renders with the static-pair model; a guide node predicts when its subset does not straddle the faces (ruling 58 1.20 (b): the straddling nodes are not accepted) and is the nearest such node at axial distance >= S in p's lattice row or column (core.discontinuity._side_nodes); power_c is the largest over u, v and the two axes (no union credit). The D7 splice: power_c = 0 (full-width step, ruling 53 1.9 (e))",
+   "judged_test": "the larger of power_a and power_c; a tie goes to (a) (equal powers: the smaller footprint); test (b) has no power formula and is never judged (a lower bound: a point counts as detected when any test fires)",
+   "straddling": "VD-SY-CRACK: the subset holds rows 299 and 300 and a column < 450 (y - h <= 299, y + h >= 300, x - h <= 449); the D7 splice: rows 299 and 300; the faces are material (the record's inside flag is True everywhere), so every straddler has full support in D6's ROI",
+   "roi": "every run: the recipe's 40 px margin (rect (40, 40, 920, 520)); VD-SY-4PB and VD-SY-CANT the material rows 1 px inside the beam (|y - 299.5| < 99, |y - 150| < 24; truth.json half_depth), checked against truth_01.npz's inside flag",
+   "footprint": "a test's pixels: (a) the point's subset, (c) with both predictors' subsets, in the reference and, at the noise-free warp (the bounding box of x + w), in the current image; each widened by tap_reach + m = margin_px at degree 5 (M's s7b_mask_margin.json; + the lag reach 3 with a correlated model)",
+   "thinning": "J' = greedy over the (frame, point) entries of J in raster order (y, x, frame) from the top left: an entry is kept when its footprint meets no kept entry's in the reference image and, for a kept entry of the same frame, in the current image (the frames of one case have independent noise; img_00 is shared, so one location is kept once)",
+   "rho_max": "rho_max = 2 w_max + w_max^2: write each judged statistic's linear noise response as its part inside its widened footprint plus a tail, |tail| <= w_max |response| (M's rule-7 bound outside tap_reach + m, read in l2, planner's reading); two disjoint footprints with independent pixel noise then give |corr| <= eps_A + eps_B + eps_A eps_B. k_max_holds_to_rho states how far it may be wrong without changing k_max",
+   "k_max": "the least k with sum over (k + 1)-subsets of J' of the equicorrelated normal orthant at rho_max (Slepian) <= the share (Markov on C(X, k + 1)); misses q_i = 1 - power_i",
+   "false_alarm": "the sum of the frames' field_bound = alpha_field n_requested / N_px(ROI) (test (a) alone: / N_TESTS); k = 0 when the sum <= the share, else ceil(sum / share) - 1",
+   "region": "R_tip (VD-SY-CRACK) and the SIN region (VD-SY-SIN): non-straddling points where power_a or power_c, at the raising end, exceeds 1e-3, or where both of test (c)'s noise-free misses reach (z - z(0.999)) sigma_pred with opposite signs (plan D0); a flag there is reported with its frame and point, not counted",
+   "intact_rows": "VD-SY-TR, -LOWC, -BAR are affine (no misfit); VD-SY-4PB's curvature has one sign between the supports and is 0 on the overhangs, and VD-SY-CANT's arc has one sign: test (c)'s opposite-sign pattern needs a sign change, and their second-order misfits are below 0.03 px over a subset, so no region is computed for them (D8 counts every flag)"
+  },
+  "noise_interval": {
+   "source": "VD-SY-TR img_00, img_01 (16 bit)",
+   "model": "independent",
+   "smallest_bin": 18750,
+   "eps": 0.04018293178038209
+  },
+  "margin_px": 19,
+  "false_alarm": {
+   "D6.false_alarm.any": {
+    "field_bound_sum": 3.047658862876254e-05,
+    "k": 0
+   },
+   "D6.false_alarm.a": {
+    "field_bound_sum": 3.047658862876254e-06,
+    "k": 0
+   },
+   "D7.false_alarm.any": {
+    "field_bound_sum": 6.218645484949833e-05,
+    "k": 0
+   },
+   "D7.false_alarm.a": {
+    "field_bound_sum": 6.218645484949833e-06,
+    "k": 0
+   },
+   "D8.false_alarm.any": {
+    "field_bound_sum": 0.00023976379194348663,
+    "k": 3
+   },
+   "D8.false_alarm.a": {
+    "field_bound_sum": 2.3976379194348663e-05,
+    "k": 0
+   },
+   "D8.sin.any": {
+    "field_bound_sum": 3.047658862876254e-05,
+    "k": 0
+   },
+   "D8.sin.a": {
+    "field_bound_sum": 3.047658862876254e-06,
+    "k": 0
+   }
+  },
+  "d8_rows": [
+   {
+    "case": "translation",
+    "frames": 11,
+    "rect": [
+     40,
+     40,
+     920,
+     520
+    ],
+    "n_requested": 3645,
+    "n_px": 478400,
+    "field_bound": 7.619147157190635e-06
+   },
+   {
+    "case": "uniaxial_bar",
+    "frames": 4,
+    "rect": [
+     40,
+     40,
+     920,
+     520
+    ],
+    "n_requested": 3645,
+    "n_px": 478400,
+    "field_bound": 7.619147157190635e-06
+   },
+   {
+    "case": "four_point_bending",
+    "frames": 4,
+    "rect": [
+     40,
+     201,
+     920,
+     198
+    ],
+    "n_requested": 1215,
+    "n_px": 182160,
+    "field_bound": 6.669960474308301e-06
+   },
+   {
+    "case": "cantilever_large",
+    "frames": 4,
+    "rect": [
+     40,
+     127,
+     920,
+     47
+    ],
+    "n_requested": 162,
+    "n_px": 43240,
+    "field_bound": 3.746530989824237e-06
+   },
+   {
+    "case": "low_contrast",
+    "frames": 11,
+    "rect": [
+     40,
+     40,
+     920,
+     520
+    ],
+    "n_requested": 3645,
+    "n_px": 478400,
+    "field_bound": 7.619147157190635e-06
+   }
+  ],
+  "sin_region": {
+   "count": 2404,
+   "in": "output, key sin_region",
+   "output_sha256": "d1cfcc4c0d6ee44976aedc4f4adb7d8ae685a9f31508366ee1840c81426fd6ae"
+  }
+ },
+ "guard": "plan S7b hard rule 1: derived from theory before any K-DIC run of track D, never adjusted after looking at a K-DIC output; no test row and no pre-gate run was used",
+ "written_by": "plan S7b track D builder, 2026-10-28",
+ "replaced_by": "validation/criteria/frozen/defaults_v0.1.json (plan S5.5a)"
+}

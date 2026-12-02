@@ -1,0 +1,55 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pykdic"
+version = "0.1.0.dev1"
+description = "K-DIC: 2D subset digital image correlation that reports the iDICs GPG analysis parameters with every result"
+readme = "README.md"
+license = "BSD-3-Clause"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "Kyeong-Sun Kim" }]
+requires-python = ">=3.12"
+# Runtime closure (KR-151; ARCH 2.1, 9.1). Versions as in validation/env/requirements.in (plan S1 track A).
+dependencies = [
+    "numpy==2.5.4",
+    "scipy==1.18.1",
+    "numba==0.68.0",
+    "llvmlite==0.50.0",
+    "opencv-python-headless==5.0.0.*",
+    "tifffile",
+    "h5py",
+]
+
+[project.optional-dependencies]
+# Declared empty in plan S1; filled by S15 (PySide6-Essentials) and after v1.0 (GPU wheels).
+gui = []
+gpu = []
+# k-dic figures (spec 004, lane FIG; D-76): the plotting library, imported only inside the figures call (FR-043).
+# The pin is the core lock's (validation/env/requirements.in:39); KR-151's change is proposed in plans/logs/FIG.md.
+figures = ["matplotlib==3.11.2"]
+
+[project.scripts]
+k-dic = "kdic.cli:main"
+kdic = "kdic.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+kdic = ["_verification/*.json", "core/*.json", "io/*.json", "core/provisional/*.json", "metrology/*.json", "_selftest/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+xfail_strict = true
+# One marker set in every package (plan S1 track A task 4; RA 6.2). Unmarked tests are unit tests.
+markers = [
+    "data: reads register datasets, hash-checked per file",
+    "external: runs an external program in a subprocess",
+    "matlab: needs MATLAB (subset of external)",
+    "gui: drives a GUI program",
+    "slow: over 30 s",
+    "evidence: re-proves claims of the frozen design documents",
+    "nocov: timing, thread-determinism and large-fixture tests (excluded from the cov tier)",
+]

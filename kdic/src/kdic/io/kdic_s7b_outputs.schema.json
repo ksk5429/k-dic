@@ -1,0 +1,372 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://k-dic.invalid/contracts/kdic_s7b_outputs.schema.json",
+ "title": "kdic-s7b-outputs/1: the run-folder outputs of plan S7b (diagnostics.json, the meta of diagnostics.npz and of residual_field.npz, the record of reference_average.tif, sweep.json, member.json, the meta of a sweep member's strain.npz)",
+ "description": "Written by kdic.commands._analyse_run (plan S7b I0; plans/S7B_TRACKS.md section 1 'Run folder'; STAGE_B_SEAMS C1, F13): diagnostics.json and diagnostics.npz in every run folder, residual_field.npz only when asked (--residual-field). Each is written after the result files and before provenance.json, is listed in provenance's output_files and in the manifest, and carries the run_id (provenance's), the result_digest and release_identity() (KR-201). Readers: S9's R5 report lines (discontinuity.counts, masks.saturated_pixels, masks.masked_points, masks.saturation_exclusion), PREP's report section and the GUI, which read the run folder, never an in-memory block. A block whose track is not built yet (plan S7b-1's stubs) has state 'stub' and null numbers. One $defs entry per kind; the document's 'schema' field names its kind. Status: written by the S7b I0 agent; revised by the S7b contract agent under lead ruling 46 (plans/S7_LAB_TRACKS.md, 2026-10-28 19:02; setup check M1-M11): (a) reference.k_upd's four keys with types; (b) the kinds of the reference_average.tif record and of sweep.json; (c) the kept additions, named in plan section 1 by its dated change line; (d) one count per r_t gate; (e) saturation_exclusion null or PREP's sentence; (f) residual_field.npz's unit '1'. Revised under lead ruling 51 (plans/S7_LAB_TRACKS.md, 2026-10-29 03:53): 1.1 (c) reference.k_upd always the object (item C-1); 1.1 (d) the record's file reference_average.json; 1.4 (c) kdic-sweep/1's declared additions (grid; member keys index, folder, preprocess, strain) and the kind kdic-sweep-member/1 of member.json (item C-2). Revised under lead ruling 58 (plans/S7_LAB_TRACKS.md, 2026-10-29 10:28): 1.19 (b) the kind kdic-sweep-strain/1 of strain.npz's meta (item C-4); 1.19 (c) member.json's settings, the member's settings document (item C-5); 1.19 (e) a stub's saturation_exclusion is null (item C-7); 1.19 (f) what shared and retained_fraction mean (item C-8).",
+ "oneOf": [
+  {"$ref": "#/$defs/run_diagnostics"},
+  {"$ref": "#/$defs/diagnostics_arrays_meta"},
+  {"$ref": "#/$defs/residual_field_meta"},
+  {"$ref": "#/$defs/reference_average_record"},
+  {"$ref": "#/$defs/sweep_document"},
+  {"$ref": "#/$defs/sweep_member_document"},
+  {"$ref": "#/$defs/sweep_strain_meta"}
+ ],
+ "$defs": {
+  "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+  "count": {"type": "integer", "minimum": 0},
+  "count_or_null": {"type": ["integer", "null"], "minimum": 0},
+  "number_or_null": {"type": ["number", "null"]},
+  "text": {"type": "string", "minLength": 1},
+  "text_or_null": {"type": ["string", "null"], "minLength": 1},
+  "status_counts": {
+   "type": "object",
+   "propertyNames": {"enum": ["CONVERGED", "MAX_ITER", "DIVERGED", "FLAT", "SINGULAR", "DEGENERATE", "OUT_OF_BOUNDS",
+                              "REJECTED_NOISE", "DISCONTINUITY", "NAN_INPUT", "NOT_REACHED", "MASKED"]},
+   "additionalProperties": {"$ref": "#/$defs/count"}
+  },
+  "release": {
+   "type": "object",
+   "required": ["name", "label", "version", "code_identity", "verification"],
+   "additionalProperties": false,
+   "properties": {
+    "name": {"$ref": "#/$defs/text"}, "label": {"$ref": "#/$defs/text"}, "version": {"$ref": "#/$defs/text"},
+    "code_identity": {"$ref": "#/$defs/text"}, "verification": {"$ref": "#/$defs/text"}
+   }
+  },
+  "head": {
+   "type": "object",
+   "required": ["run_id", "result_digest", "release"],
+   "properties": {
+    "run_id": {"$ref": "#/$defs/text"},
+    "result_digest": {"$ref": "#/$defs/sha256"},
+    "release": {"$ref": "#/$defs/release"}
+   }
+  },
+  "test_state": {"type": "string", "pattern": "^(run|not run: .+)$"},
+  "tests_run": {
+   "type": "object",
+   "required": ["a", "b", "c"],
+   "additionalProperties": false,
+   "properties": {"a": {"$ref": "#/$defs/test_state"}, "b": {"$ref": "#/$defs/test_state"},
+                  "c": {"$ref": "#/$defs/test_state"}}
+  },
+  "rule": {
+   "description": "The applied level-1 rule of a frame: functions of the settings and the frame-0 ROI only (plan S7b rules 1-2).",
+   "type": "object",
+   "required": ["level", "state", "basis", "source", "alpha_field", "alpha_test", "z", "n_tests", "roi_pixels",
+                "n_requested", "field_bound", "tests_run"],
+   "properties": {
+    "level": {"const": 1},
+    "state": {"$ref": "#/$defs/text"},
+    "basis": {"$ref": "#/$defs/text"},
+    "source": {"$ref": "#/$defs/text_or_null"},
+    "alpha_field": {"$ref": "#/$defs/number_or_null"},
+    "alpha_test": {"$ref": "#/$defs/number_or_null"},
+    "z": {"$ref": "#/$defs/number_or_null"},
+    "n_tests": {"type": "integer", "minimum": 1},
+    "roi_pixels": {"type": "integer", "minimum": 1},
+    "n_requested": {"type": "integer", "minimum": 1},
+    "field_bound": {"$ref": "#/$defs/number_or_null"},
+    "tests_run": {"$ref": "#/$defs/tests_run"}
+   }
+  },
+  "discontinuity_frame": {
+   "allOf": [{"$ref": "#/$defs/rule"}],
+   "required": ["flagged"],
+   "properties": {
+    "flagged": {"$ref": "#/$defs/count"},
+    "budget": {
+     "description": "T8-DISC (D-166b), only under Discontinuity.budget: test (a) against the sensor noise times the factor the guide nodes around the point show (kdic.core.discontinuity_budget): the rule, its named values, whether it was applied in this frame (not when test (a) is not run) and, when applied, the nodes with a value, their median ratio, the median and largest factor over the points with a converged solve, and those points with fewer than min_nodes neighbour nodes (factor 1).",
+     "type": "object", "required": ["rule", "radius_px", "spread_k", "min_nodes", "state"], "additionalProperties": false,
+     "properties": {
+      "rule": {"$ref": "#/$defs/text"}, "radius_px": {"type": "integer", "minimum": 1},
+      "spread_k": {"type": "number", "minimum": 0}, "min_nodes": {"type": "integer", "minimum": 1},
+      "state": {"type": "string", "pattern": "^(applied|not applied: .+)$"},
+      "nodes": {"$ref": "#/$defs/count"}, "node_ratio_median": {"$ref": "#/$defs/number_or_null"},
+      "factor_median": {"$ref": "#/$defs/number_or_null"}, "factor_max": {"$ref": "#/$defs/number_or_null"},
+      "points_without_budget": {"$ref": "#/$defs/count"}
+     }
+    },
+    "kept": {"description": "T8-DISC (D-167c), only under Discontinuity.keep: the flagged points of the frame that keep their values with status CONVERGED and Flag.JUMP, out of strain.", "$ref": "#/$defs/count"}
+   },
+   "unevaluatedProperties": false
+  },
+  "sources": {
+   "type": "array", "uniqueItems": true,
+   "items": {"enum": ["series mask", "RAW saturated map", "full scale"]}
+  },
+  "masks_frame": {
+   "type": "object",
+   "required": ["state", "basis", "w_max", "exclusion_margin_px", "saturated_pixels", "sources", "masked_points",
+                "masked_guide_nodes"],
+   "additionalProperties": false,
+   "properties": {
+    "state": {"$ref": "#/$defs/text"},
+    "basis": {"$ref": "#/$defs/text"},
+    "w_max": {"$ref": "#/$defs/number_or_null"},
+    "exclusion_margin_px": {"$ref": "#/$defs/count"},
+    "saturated_pixels": {
+     "type": "object", "required": ["reference", "current"], "additionalProperties": false,
+     "properties": {"reference": {"$ref": "#/$defs/count_or_null"}, "current": {"$ref": "#/$defs/count_or_null"}}
+    },
+    "sources": {
+     "type": "object", "required": ["reference", "current"], "additionalProperties": false,
+     "properties": {"reference": {"$ref": "#/$defs/sources"}, "current": {"$ref": "#/$defs/sources"}}
+    },
+    "masked_points": {"$ref": "#/$defs/count"},
+    "masked_guide_nodes": {"$ref": "#/$defs/count"},
+    "min_usable_share": {"description": "D-166e: a point is MASKED when fewer than this share of its subset's pixels remain after the clipped pixels and their interpolation reach leave the correlation.", "type": "number", "exclusiveMinimum": 0, "maximum": 1},
+    "flagged_points": {"description": "D-166e: points kept with flag SATURATED (their subset holds a saturated or left-out pixel); MASKED ones not counted.", "$ref": "#/$defs/count"},
+    "excluded_pixels": {
+     "description": "D-166e: per image of the pair, the pixels the solvers gave weight 0 (clipped pixels and their interpolation reach); null: none.",
+     "type": "object", "required": ["reference", "current"], "additionalProperties": false,
+     "properties": {"reference": {"$ref": "#/$defs/count_or_null"}, "current": {"$ref": "#/$defs/count_or_null"}}
+    },
+    "channel_rebuild": {
+     "description": "Unit X1-CHAN: present only when the settings hold the channel_rebuild op and an image of the pair was rebuilt (kdic.image.channel_grey). Per image, null (not rebuilt) or its record: the rule, the per-image channel gains (photosite over mean4, summing to 4), the cells they come from, their band and region (roi or image), the superpixels rebuilt from fewer photosites (by number of clipped photosites) and the lost ones (all four clipped). flagged_points: the frame's points with flag REBUILT_CHANNELS.",
+     "type": "object", "required": ["reference", "current", "flagged_points"], "additionalProperties": false,
+     "properties": {"reference": {"type": ["object", "null"], "required": ["rule", "gains", "gain_cells", "gain_band", "gain_region", "rebuilt_superpixels", "by_clipped_photosites", "lost_superpixels"]}, "current": {"type": ["object", "null"], "required": ["rule", "gains", "gain_cells", "gain_band", "gain_region", "rebuilt_superpixels", "by_clipped_photosites", "lost_superpixels"]}, "flagged_points": {"$ref": "#/$defs/count"}}
+    }
+   }
+  },
+  "run_diagnostics": {
+   "description": "diagnostics.json (kdic-run-diagnostics/1).",
+   "allOf": [{"$ref": "#/$defs/head"}],
+   "type": "object",
+   "required": ["schema", "frames", "points", "discontinuity", "masks", "compat", "reference", "labels"],
+   "properties": {
+    "schema": {"const": "kdic-run-diagnostics/1"},
+    "run_id": true, "result_digest": true, "release": true,
+    "frames": {"type": "integer", "minimum": 1},
+    "points": {"type": "integer", "minimum": 1},
+    "discontinuity": {
+     "allOf": [{"$ref": "#/$defs/rule"}],
+     "required": ["counts", "per_frame"],
+     "properties": {
+      "counts": {
+       "type": "object",
+       "required": ["flagged", "status", "prior_status", "by_test"],
+       "additionalProperties": false,
+       "properties": {
+        "flagged": {"$ref": "#/$defs/count"},
+        "status": {"$ref": "#/$defs/status_counts"},
+        "prior_status": {"$ref": "#/$defs/status_counts"},
+        "by_test": {
+         "description": "Points at which each test fired (a, b, c), and one count per r_t gate of plan section 3, rule 2 (lead ruling 46 (d)): c_not_run_r_t_above_r_max, the points at which test (c) did not run because their own r_t or either predictor's exceeds S6.1's r_max; c_r_t_gate_not_available, the points at which test (c) ran with no r_t gate because the batch carries no r_t ('r_t gate not available (S6.1 not on main)').",
+         "type": "object", "required": ["a", "b", "c", "c_not_run_r_t_above_r_max", "c_r_t_gate_not_available"],
+         "additionalProperties": false,
+         "properties": {"a": {"$ref": "#/$defs/count"}, "b": {"$ref": "#/$defs/count"},
+                        "c": {"$ref": "#/$defs/count"}, "c_not_run_r_t_above_r_max": {"$ref": "#/$defs/count"},
+                        "c_r_t_gate_not_available": {"$ref": "#/$defs/count"}}
+        }
+       }
+      },
+      "per_frame": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/discontinuity_frame"}}
+     },
+     "unevaluatedProperties": false
+    },
+    "masks": {
+     "type": "object",
+     "required": ["state", "basis", "w_max", "exclusion_margin_px", "masked_points", "masked_guide_nodes", "per_frame",
+                  "saturated_pixels", "saturation_exclusion"],
+     "additionalProperties": false,
+     "properties": {
+      "state": {"$ref": "#/$defs/text"},
+      "basis": {"$ref": "#/$defs/text"},
+      "w_max": {"$ref": "#/$defs/number_or_null"},
+      "exclusion_margin_px": {"$ref": "#/$defs/count"},
+      "masked_points": {"$ref": "#/$defs/count"},
+      "masked_guide_nodes": {"$ref": "#/$defs/count"},
+      "min_usable_share": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+      "flagged_points": {"$ref": "#/$defs/count"},
+      "per_frame": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/masks_frame"}},
+      "saturated_pixels": {
+       "description": "Per image of the result, images[0] first: its saturated pixels (null: no saturation source) and their sources (D-81b).",
+       "type": "array", "minItems": 2,
+       "items": {
+        "type": "object", "required": ["image", "pixels", "sources"], "additionalProperties": false,
+        "properties": {"image": {"$ref": "#/$defs/text"}, "pixels": {"$ref": "#/$defs/count_or_null"},
+                       "sources": {"$ref": "#/$defs/sources"}}
+       }
+      },
+      "saturation_exclusion": {
+       "description": "PREP's saturation_exclusion parameter of preprocessing_section: null when that parameter is None, else the sentence of PREP's report section (lead ruling 46 (e)). A masks block in state 'stub' applies no exclusion and writes null (lead ruling 58 1.19 (e)). Since D-166e the engine's sentence starts 'saturation (D-166e): '; run folders written before keep 'saturation exclusion (D-75c): '.",
+       "type": ["string", "null"], "pattern": "^saturation (exclusion \\(D-75c\\)|\\(D-166e\\)): .+"}
+     },
+     "if": {"required": ["state"], "properties": {"state": {"const": "stub"}}},
+     "then": {"properties": {"saturation_exclusion": {"type": "null"}}}
+    },
+    "compat": {
+     "type": "object", "required": ["switches_on"], "additionalProperties": false,
+     "properties": {"switches_on": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/text"}}}
+    },
+    "reference": {
+     "type": "object",
+     "required": ["mode", "average_n", "reference_images", "update_frames", "schedule", "trigger", "k_upd",
+                  "noise_note"],
+     "additionalProperties": false,
+     "properties": {
+      "mode": {"enum": ["single", "incremental", "partitioned", "leapfrog"]},
+      "average_n": {"type": "integer", "minimum": 1},
+      "reference_images": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/count"}},
+      "update_frames": {"type": "array", "items": {"type": "integer", "minimum": 1}},
+      "schedule": {"type": "array", "minItems": 1,
+                   "items": {"type": "array", "prefixItems": [{"type": "integer", "minimum": 1},
+                                                              {"$ref": "#/$defs/count"}],
+                             "minItems": 2, "maxItems": 2}},
+      "trigger": {"type": ["object", "null"]},
+      "k_upd": {
+       "description": "The automatic update's k_upd as applied, with status and basis (plan section 1; lead ruling 46 (a)); always the object (lead ruling 51 1.1 (c)): null numbers for a stub, and in a mode that applies no trigger (single, incremental, leapfrog) value and min_fraction are null and state says why, for example 'not applied: reference mode single'.",
+       "type": "object",
+       "required": ["value", "min_fraction", "state", "basis"],
+       "additionalProperties": false,
+       "properties": {
+        "value": {"type": ["number", "null"], "exclusiveMinimum": 0},
+        "min_fraction": {"type": ["number", "null"], "exclusiveMinimum": 0, "maximum": 1},
+        "state": {"$ref": "#/$defs/text"},
+        "basis": {"$ref": "#/$defs/text"}
+       }
+      },
+      "noise_note": {"$ref": "#/$defs/text_or_null"}
+     }
+    },
+    "labels": {
+     "type": "object", "required": ["guide"], "additionalProperties": false,
+     "properties": {"guide": {"$ref": "#/$defs/text_or_null"}}
+    }
+   },
+   "unevaluatedProperties": false
+  },
+  "diagnostics_arrays_meta": {
+   "description": "The meta_json of diagnostics.npz (kdic-run-diagnostics-arrays/1), whose arrays are tests uint8 (F, P) (bits of kdic.core.discontinuity.TEST_BITS), prior_status int8 (F, P) and saturated bool (F, P).",
+   "allOf": [{"$ref": "#/$defs/head"}],
+   "type": "object",
+   "required": ["schema"],
+   "properties": {"schema": {"const": "kdic-run-diagnostics-arrays/1"}, "run_id": true, "result_digest": true,
+                  "release": true},
+   "unevaluatedProperties": false
+  },
+  "residual_field_meta": {
+   "description": "The meta_json of residual_field.npz (kdic-residual-field/1), whose array residual_field float64 (F, H, W) holds at each pixel the normalised residual of the point that owns it, NaN elsewhere (KR-217; plan S7b D11).",
+   "allOf": [{"$ref": "#/$defs/head"}],
+   "type": "object",
+   "required": ["schema", "unit", "frames", "shape"],
+   "properties": {
+    "schema": {"const": "kdic-residual-field/1"}, "run_id": true, "result_digest": true, "release": true,
+    "unit": {"description": "Dimensionless: a ratio of grey levels (plan section 3, rule 3; lead ruling 46 (f)).", "const": "1"},
+    "frames": {"type": "integer", "minimum": 1},
+    "shape": {"type": "array", "prefixItems": [{"type": "integer", "minimum": 1}, {"type": "integer", "minimum": 1}],
+              "minItems": 2, "maxItems": 2}
+   },
+   "unevaluatedProperties": false
+  },
+  "reference_average_record": {
+   "description": "The record of reference_average.tif (kdic-reference-average/1; plan section 1, 'Averaged reference in the results file'; lead ruling 46 (b)): N, the N source paths with their sha256s, the noise note and release_identity(). The record is the file reference_average.json beside reference_average.tif in the run folder (lead ruling 51 1.1 (d)); like every run-folder sidecar it is written after the result files and before provenance.json, and is listed in provenance's output_files and in the manifest (plan section 1; STAGE_B_SEAMS F13). len(sources) equals n; JSON Schema cannot tie the two, so the reader checks it. Readers: S8's floors and strain sigma (var_ref / N), S9's KR-201 check.",
+   "type": "object",
+   "required": ["schema", "n", "sources", "noise_note", "release"],
+   "additionalProperties": false,
+   "properties": {
+    "schema": {"const": "kdic-reference-average/1"},
+    "n": {"type": "integer", "minimum": 2},
+    "sources": {"type": "array", "minItems": 2,
+                "items": {"type": "object", "required": ["path", "sha256"], "additionalProperties": false,
+                          "properties": {"path": {"$ref": "#/$defs/text"}, "sha256": {"$ref": "#/$defs/sha256"}}}},
+    "noise_note": {"$ref": "#/$defs/text"},
+    "release": {"$ref": "#/$defs/release"}
+   }
+  },
+  "sweep_document": {
+   "description": "sweep.json at the top of a sweep folder (kdic-sweep/1; plan section 1, 'Run folder' and SweepMember; section 3, rule 6 and R1-5, R1-8; lead ruling 46 (b)): release_identity(); the grid (lead ruling 51 1.4 (c)); per member in grid order (sweep_member) its index, folder, settings_id, run folder, floor link (the floor run's folder and settings_id, or the NO-FLOOR text), retained fraction and, per shared item, the indices of the members it shared that item with; and each single-value axis with its 1.0 values and requirement. Readers: S9's scope.json (D-81e) and KR-201 check.",
+   "type": "object",
+   "required": ["schema", "release", "grid", "members", "single_value_axes"],
+   "additionalProperties": false,
+   "properties": {
+    "schema": {"const": "kdic-sweep/1"},
+    "release": {"$ref": "#/$defs/release"},
+    "grid": {
+     "description": "The grid as given, {settings path or alias: values}, in grid order (a declared addition, lead ruling 51 1.4 (c)).",
+     "type": "object", "minProperties": 1,
+     "additionalProperties": {"type": "array", "minItems": 1}
+    },
+    "members": {
+     "type": "array", "minItems": 1,
+     "items": {"$ref": "#/$defs/sweep_member", "unevaluatedProperties": false}
+    },
+    "single_value_axes": {
+     "type": "array",
+     "items": {
+      "type": "object", "required": ["axis", "values", "requirement"], "additionalProperties": false,
+      "properties": {
+       "axis": {"$ref": "#/$defs/text"},
+       "values": {"type": "array", "minItems": 1, "items": {"type": ["string", "number", "boolean", "null"]}},
+       "requirement": {"type": "string", "pattern": "^KR-[0-9]{3}$"}
+      }
+     }
+    }
+   }
+  },
+  "sweep_member": {
+   "description": "One member of a sweep, as sweep.json's members list and member.json hold it (plan section 1, SweepMember; lead rulings 46 (b) and 51 1.4 (c)): its index in grid order and its folder in the sweep folder (declared additions), its settings_id, run folder, floor link (the floor run's folder and settings_id, or the NO-FLOOR text), retained fraction, per shared item the indices of the members it shared that item with, its preprocessing configuration (PREP's, or null: no preprocess axis; a declared addition) and its strain label (or null: no strain QOI; a declared addition). index equals the member's place in sweep.json's members; JSON Schema cannot tie the two, so the reader checks it. Each user closes the object.",
+   "type": "object",
+   "required": ["index", "folder", "settings_id", "run_folder", "floor_link", "retained_fraction", "shared", "preprocess",
+                "strain"],
+   "properties": {
+    "index": {"$ref": "#/$defs/count"},
+    "folder": {"$ref": "#/$defs/text"},
+    "settings_id": {"$ref": "#/$defs/sha256"},
+    "run_folder": {"$ref": "#/$defs/text"},
+    "floor_link": {"oneOf": [
+     {"const": "NO-FLOOR: no static images given"},
+     {"type": "object", "required": ["run_folder", "settings_id"], "additionalProperties": false,
+      "properties": {"run_folder": {"$ref": "#/$defs/text"}, "settings_id": {"$ref": "#/$defs/sha256"}}}]},
+    "retained_fraction": {
+     "description": "The member's retained (accepted) fraction (plan S7b R1-4): one number over all (frame, point) entries of the member's displacement run, the accepted entries over all entries; never a per-frame list (lead ruling 58 1.19 (f)).",
+     "type": "number", "minimum": 0, "maximum": 1},
+    "shared": {
+     "description": "Per shared item (displacement_run, image_pair, noise_tables, guide), the indices of the other members that share that item with this member: never the member's own index, and symmetric (j is listed under an item of member i exactly when i is listed under the same item of member j). JSON Schema cannot tie the lists to the member's index or to each other, so the reader checks both (lead ruling 58 1.19 (f)).",
+     "type": "object",
+     "propertyNames": {"enum": ["displacement_run", "image_pair", "noise_tables", "guide"]},
+     "additionalProperties": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/count"}}
+    },
+    "preprocess": {"type": ["object", "null"]},
+    "strain": {"$ref": "#/$defs/text_or_null"}
+   }
+  },
+  "sweep_member_document": {
+   "description": "member.json in each member's folder of a sweep folder (kdic-sweep-member/1; lead ruling 51 1.4 (c), under ruling 46 (b): every run-folder document a reader opens has a kind): release_identity(), the member entry's keys (sweep_member) and the member's own settings document (lead ruling 58 1.19 (c)). Written for each finished member; a cancelled sweep writes none for its unfinished members.",
+   "allOf": [{"$ref": "#/$defs/sweep_member"}],
+   "type": "object",
+   "required": ["schema", "release", "settings"],
+   "properties": {
+    "schema": {"const": "kdic-sweep-member/1"},
+    "release": {"$ref": "#/$defs/release"},
+    "settings": {
+     "description": "The member's settings document (kdic-settings/1, AnalysisSettings.to_document(), as a run folder's settings.json holds it), so that the record says what the member ran even where it shares another member's run folder and settings.json (a member that differs only in row A9; lead ruling 58 1.19 (c)). Its settings_id equals the member's settings_id; JSON Schema cannot tie the two, so the reader checks it.",
+     "type": "object",
+     "required": ["schema", "settings", "settings_id", "displacement_floor_key"],
+     "additionalProperties": false,
+     "properties": {
+      "schema": {"const": "kdic-settings/1"},
+      "settings": {"type": "object", "minProperties": 1},
+      "settings_id": {"$ref": "#/$defs/sha256"},
+      "displacement_floor_key": {"$ref": "#/$defs/sha256"}
+     }
+    }
+   },
+   "unevaluatedProperties": false
+  },
+  "sweep_strain_meta": {
+   "description": "The meta_json of strain.npz in a strain member's folder of a sweep folder (kdic-sweep-strain/1; plan section 1, SweepMember; lead ruling 58 1.19 (b)): the member's settings_id, the label of its strain result (the strain label that sweep.json's member entry also carries) and release_identity(). Written by kdic.commands.sweep; read by S9's readers.",
+   "type": "object",
+   "required": ["schema", "settings_id", "label", "release"],
+   "additionalProperties": false,
+   "properties": {
+    "schema": {"const": "kdic-sweep-strain/1"},
+    "settings_id": {"$ref": "#/$defs/sha256"},
+    "label": {"$ref": "#/$defs/text"},
+    "release": {"$ref": "#/$defs/release"}
+   }
+  }
+ }
+}

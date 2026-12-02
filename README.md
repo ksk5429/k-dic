@@ -1,0 +1,49 @@
+# K-DIC
+
+K-DIC: the author's own 2D DIC software, BSD-3-Clause, written independently from published methods.
+
+Author: Kyeong-Sun Kim.
+
+**Status: development preview, version 0.1.0.dev. This is not the K-DIC Lab Release 1.0.** The final verification
+run of K-DIC has not been done, its pass marks are not yet fixed, and no person has tested this preview. Do not rely
+on its results. The Lab Release 1.0 will follow in this repository.
+
+The program names itself "K-DIC Lab Release 1.0 (0.1.0.dev1)" in its About window and in its reports, with the label "Lab Release: formal
+verification in progress". This build is a development preview, version 0.1.0.dev, toward that release: its final
+verification run has not been done, and no person has tested it.
+
+## What is here
+
+- `kdic/`: the K-DIC engine and its command line `k-dic` (distribution `pykdic`, import name `kdic`), the user
+  manual (`kdic/docs/MANUAL.md`, with `CONVENTIONS.md` and `LOADS.md`) and a quick-start notebook (`kdic/examples/`).
+- `kdic_gui/`: the desktop window (distribution `pykdic-gui`; PySide6).
+- `kdic_acquire/`: the acquisition app for the lab's camera and data logger (distribution `kdic-acquire`); read the
+  warning below before you use it.
+
+Each package installs from its folder with pip (Python 3.12 or later), for example `pip install ./kdic`.
+
+Not here: the verification harness and its records, the test suites, the design records and the development
+history; also the 15 figures in `docs/scientific_manual/` that 24 links of the manual point to, the training images that the
+quick-start notebook reads (`training/`), and the window's help pages (its Help tab shows none, and
+`kdic-gui --smoke` reports that).
+
+## Warning: `kdic_acquire` moves hardware
+
+`kdic_acquire` controls real equipment over USB. As shipped it may release the shutter of a Sony a7 II and write the
+camera's settings (each setting the camera itself offers, each value read back), and it reads an NI USB-6212 data
+logger. Use it only with equipment you are allowed to operate, and read `kdic_acquire/README.md` first. Its default
+records folder is the lab PC's `F:\RESEARCH\raw_data`; set your own with `kdic-acquire root set <folder>`.
+
+## How this preview differs from the lab build
+
+- The lab build refuses a set of images held back for scoring K-DIC fairly. This preview does not include that
+  list: `kdic/src/kdic/io/heldout_sha256.json` ships empty, so every image opens. Some texts in the code and in
+  `kdic/CHANGELOG.md` still describe the lab build's refusal; they do not apply to this preview.
+- The About window names this repository's issue page instead of an e-mail address.
+- Some comments and docstrings lost the paths of internal work folders and the names of internal checking tools;
+  apart from the About window's contact text above, no program line differs from the lab build.
+
+## Licence
+
+BSD-3-Clause; see `LICENSE`. The colour tables in `colormaps_data.py` are MIT-licensed (see `kdic/NOTICE`). The
+runtime dependencies are installed separately and keep their own licences; see `kdic/NOTICE`.

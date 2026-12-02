@@ -1,0 +1,36 @@
+{
+ "schema": "kdic-provisional-k-acc/2",
+ "id": "S6.k_acc",
+ "state": "PROVISIONAL",
+ "value": 1.83,
+ "label": "PROVISIONAL k_acc (size-aware form, 2026-10-28): derived from theory and kept unchanged by the second calibration run on synthetic images (2026-11-28); not checked on real photos in Lab Release 1.0; core/accept.py reads this file",
+ "form": "size-aware (lead ruling 35 (b), D-95b; unit S6.1-L): a run applies the formula below at its subset's own pixel count N, k_acc(N) = ceil(100 chi2.ppf(1 - alpha, nu) / nu) / 100 with nu = N / c; value is k_acc at the derivation's subset (S = 9, N = 81), so S = 9 is unchanged by construction (k(17^2) = 1.41, k(21^2) = 1.32, k(29^2) = 1.23, k(39^2) = 1.17). A k_acc set by the user is used as given.",
+ "formula": {
+  "quantile": "scipy.stats.chi2.ppf(1 - alpha, nu) / nu",
+  "nu": "N / c, N the subset's pixel count (S^2 for a square subset)",
+  "c": 1.9733333333333332,
+  "c_is": "c_rho * c_h of the derivation (1.48 x 4/3)",
+  "alpha": 0.001,
+  "rounding": "up to two decimals (math.ceil(100 q) / 100)"
+ },
+ "basis": "theory. At a correct registration the converged ZNSSD of a subset of N pixels is, to first order in the noise, ZNSSD = ||P e||^2 / ||s||^2 with e = e_ref - e_cur/a the residual image noise, s the zero-mean subset signal, a the contrast gain and P the projection that removes the mean and the signal direction; ARCH 6.1's ZNSSD0 = 2(1 - ZNCC0) is its expectation (core/accept.py: ZNCC0 = sqrt((1 - s1/var_f)(1 - s2/var_g)), equal to sigma_s^2/(sigma_s^2 + sigma_n^2) for equal noise and contrast). The ratio r = ZNSSD/ZNSSD0 is therefore a normalised sum of N squared noise samples: with the mean and variance of ||e||^2 matched, r ~ chi2(nu)/nu with nu = N/c, c = c_rho c_h the dispersion factor of the S5 noise model (kdic.image.noise_model): c_rho = 1 + sum over the 48 lags |dx|, |dy| <= 3 of rho^2 <= 1 + 48 x 0.1^2 = 1.48, the largest spread the model still labels 'independent' (RHO_THRESHOLD = 0.1, MAX_LAG = 3), and c_h = E[sigma^4]/E[sigma^2]^2 = 4/3 for Poisson-limited noise (variance proportional to the grey level) over grey levels spread uniformly on [0, I_max]. k_acc(N) is the (1 - alpha) quantile of chi2(nu)/nu at the subset's own N with alpha = 1e-3 false rejections per correct point, rounded up to two decimals (schema /1 applied S = 9's value at every N; the test is the same, at its true degrees of freedom). Worked example at the smallest subset of the S6 dev test matrix (S = 9, N = 81; KR-080 (b) uses S = 9, 17, 29, 49): nu = 81/1.9733 = 41.05, chi2.ppf(0.999, 41.05)/41.05 = 1.8225, k_acc = 1.83. Conservative choices: the 2 + n_p degrees of freedom absorbed by the projection and the fitted warp are not removed (they lower r), and the noise smoothing of sub-pixel interpolation is ignored (it lowers ZNSSD below ZNSSD0). A wrong match (ZNCC near 0, ZNSSD near 2) has r = 2/ZNSSD0 >= 3.3 even at ZNCC0 = 0.7 (the VD-SY-LOWC stand-in), so it stays rejected; on low contrast a wrong match can converge to a spurious fixed point with r well below 2/ZNSSD0, which k_acc(N) refuses at S >= 21 where 1.83 did not (lead ruling 35 (b)). Correlated noise beyond the S5 'independent' bound widens the spread; such a run carries the model name 'correlated' in its noise block.",
+ "derivation": {
+  "subset_size": 9,
+  "n_pixels": 81,
+  "n_lags": 48,
+  "rho_bound": 0.1,
+  "c_rho": 1.48,
+  "c_h": 1.3333333333333333,
+  "alpha": 0.001,
+  "quantile": "scipy.stats.chi2.ppf(1 - alpha, nu) / nu with nu = n_pixels / (c_rho * c_h)",
+  "rounding": "up to two decimals (math.ceil(100 q) / 100)"
+ },
+ "fallback": {
+  "rule": "zncc",
+  "tau": 0.9,
+  "when": "no noise estimate exists (the single-image estimator also failed); the run is flagged (ARCH 6.1)"
+ },
+ "guard": "plan mutation 15 (B1 rule): derived from theory before any K-DIC run, never adjusted after looking at a K-DIC output (D-16, D-17, D-22; ARCH 7.7); no test row and no pre-gate run was used. Schema /2 (lead ruling 35 (b)) evaluates the same formula at the subset's own N; when it was set, the K-DIC values on dev rows were known and are disclosed for the criteria-changed table (ruling 32 (a)): VD-SY-LOWC wrong matches converged by the Anderson tail have ratios of at least 1.54 at S = 21, and correct points reached ratios up to 1.25 at S = 21 (probes JL2, JL3 of plans/d92a/LOWC_PLAN.md)",
+ "written_by": "plan S6 track 2 (solver builder), 2026-10-25; schema /2: unit S6.1-L builder, 2026-10-28 (lead ruling 35 (b))",
+ "replaced_by": "not replaced in Lab Release 1.0"
+}

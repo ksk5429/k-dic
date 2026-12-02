@@ -1,0 +1,6 @@
+{
+  "schema": "kdic-heldout/1",
+  "held_out": {},
+  "available_from": "not applicable: this public preview ships no list of held-back images",
+  "decision": "the public preview (D-264) ships this list empty; the lab build keeps its list"
+}

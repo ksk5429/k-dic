@@ -1,0 +1,57 @@
+{
+ "schema": "kdic-provisional-mask-margin/1",
+ "id": "S7b.w_max",
+ "state": "PROVISIONAL",
+ "w_max": 0.001,
+ "label": "PROVISIONAL w_max (plan S7b rule 7, track M, 2026-10-28): the largest weight a fill or clipping error may keep on one B-spline coefficient outside the exclusion margin, as a fraction of max|fill - value|; derived from theory only; kdic.core.pixel_mask.load_w_max reads it until plan S5.5a's defaults list takes it at its next mutation (risk 12), which replaces this file",
+ "basis": "theory (plan S7b rule 7, the l1 bound). S6 fills each non-finite pixel with the mean of the finite ones before the B-spline prefilter, and a saturated pixel carries a clipping error; either error e spreads to every coefficient through the prefilter's impulse response. In 2-D the prefilter is separable, so a coefficient at Chebyshev distance >= m from every filled or clipped pixel moves by at most W(m) max|e|, W(m) = H1^2 - (sum over |k| < m of |h_k|)^2, for any mask and any fill error, h_k the 1-D impulse response of the inverse of the sampled degree-n B-spline and H1 = sum |h_k|; the whole-sample mirror boundary only places copies of a pixel further away. A sample of the interpolant is a convex combination of the coefficients within the tap reach (B-spline weights are non-negative and sum to 1), so outside a margin of tap_reach + m every sample moves by at most w_max max|e| and every gradient by at most twice that. m is the least integer with W(m) <= w_max. w_max = 1e-3 keeps the fill's or clip's influence three orders below the grey-level error that caused it; the plan's alternatives 5e-3 (m = 13 at degree 5) and 1e-2 (m = 12) were not taken (plan S7b section 7, w_max item, recommendation: keep 1e-3).",
+ "derivation": {
+  "rule": "margin_px = tap_reach(degree) + m, m least with W(m) <= w_max; tap_reach(n) = n // 2 + 2 (kdic.core.screen.tap_reach)",
+  "impulse_response": "h_k = sum over the poles z_i of 1/B(q) inside the unit circle of z_i^(|k| + p - 1) / P'(z_i), P(q) = q^p B(q) (B the sampled B-spline, p = its half-width); checked against the inverse of the sampled B-spline by FFT (kdic/tests/test_pixel_mask.py, M1)",
+  "w_max": 0.001,
+  "degrees": {
+   "3": {
+    "tap_reach": 3,
+    "m": 8,
+    "margin_px": 11,
+    "h_0": 1.73205,
+    "H1": 3.0,
+    "W_m": 0.000754,
+    "W_m_minus_1": 0.00282
+   },
+   "5": {
+    "tap_reach": 4,
+    "m": 15,
+    "margin_px": 19,
+    "h_0": 2.84217,
+    "H1": 7.5,
+    "W_m": 0.000529,
+    "W_m_minus_1": 0.00123
+   },
+   "7": {
+    "tap_reach": 5,
+    "m": 23,
+    "margin_px": 28,
+    "h_0": 4.96473,
+    "H1": 18.5294,
+    "W_m": 0.000549,
+    "W_m_minus_1": 0.00103,
+    "note": "settings refuse this degree until S10.6 (KR-032); computed the same way and logged"
+   },
+   "9": {
+    "tap_reach": 6,
+    "m": 32,
+    "margin_px": 38,
+    "h_0": 9.2367,
+    "H1": 45.7258,
+    "W_m": 0.000696,
+    "W_m_minus_1": 0.00114,
+    "note": "settings refuse this degree until S10.6 (KR-032); computed the same way and logged"
+   }
+  }
+ },
+ "coverage": "rule 7 prices the margin in mask geometry, not in K-DIC output: at degree 5 a 19 px margin around every non-finite or saturated pixel (risk 16; D-83g keeps the full margin and reports the coverage loss)",
+ "guard": "derived from theory before any K-DIC run of track M, never adjusted after looking at a K-DIC output (D-16, D-17, D-22; ARCH 7.7); no test row and no pre-gate run was used; the engine never reads step_tolerances.json for it",
+ "written_by": "plan S7b track M builder, 2026-10-28",
+ "replaced_by": "plan S5.5a's frozen defaults list at its next mutation (plan S7b risk 12)"
+}
