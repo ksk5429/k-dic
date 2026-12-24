@@ -20,10 +20,22 @@ verification run has not been done, and no person has tested it.
 - `kdic_acquire/`: the acquisition app for the lab's camera and data logger (distribution `kdic-acquire`); read the
   warning below before you use it.
 
-Each package installs from its folder with pip (Python 3.12 or later), for example `pip install ./kdic`.
+The packages install from their folders with pip (Python 3.12 or later); none of them is on PyPI yet. The window needs
+the engine from this repository, so name both folders in one command:
+
+```
+pip install ./kdic
+pip install ./kdic ./kdic_gui
+```
+
+The first command installs the engine and its command line, the second one the engine and the window.
+`pip install ./kdic_gui` alone ends with "No matching distribution found for pykdic". The window also starts without
+`kdic_acquire`; its Acquire tab then says that no camera or data logger can be used.
 
 Not here: the verification harness and its records, the test suites, the design records and the development
-history; also the 15 figures in `docs/scientific_manual/` that 24 links of the manual point to, the training images that the
+history; also the scripts of the Windows builds (`packaging/`, which `kdic/README.md` and `kdic_gui/README.md` name),
+the wiring guide `validation/monitor_speckle/TIE_WIRING.md` (which `kdic_acquire` names),
+the 15 figures in `docs/scientific_manual/` that 24 links of the manual point to, the training images that the
 quick-start notebook reads (`training/`), and the window's help pages (its Help tab shows none, and
 `kdic-gui --smoke` reports that).
 
