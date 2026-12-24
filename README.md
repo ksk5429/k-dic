@@ -12,6 +12,15 @@ The program names itself "K-DIC Lab Release 1.0 (0.1.0.dev1)" in its About windo
 verification in progress". This build is a development preview, version 0.1.0.dev, toward that release: its final
 verification run has not been done, and no person has tested it.
 
+The steps that are left are on the [milestones page](https://github.com/ksk5429/k-dic/milestones); on 25 Dec 2026 none
+of the five was closed. The first one names a known fault: some points close to the image border, including points
+beside a crack or a jump, state an error bar that is too small.
+
+Last checked on 25 Dec 2026 by an AI agent, on Windows with Python 3.12: the engine and the window install and start
+as described here, and `k-dic analyse` ran on one synthetic image pair and gave a result at every point. That shows
+that the commands work and says nothing about accuracy; the verification run is for that. `kdic_acquire` was not
+installed or run, and no person has checked this.
+
 ## What is here
 
 - `kdic/`: the K-DIC engine and its command line `k-dic` (distribution `pykdic`, import name `kdic`), the user
