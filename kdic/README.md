@@ -16,7 +16,7 @@ every result.
   `kdic-refresults/2`, provenance, the GPG table emitters, the image readers (TIFF, PNG, BMP, JPEG and the other
   OpenCV formats, and the a7 II's RAW (ARW) files, which are read only when the optional `rawpy` package is
   installed: it is not a declared extra of `pykdic`, but the k-dic.exe bundle holds rawpy 0.27.1), strain (WG, CD
-  and PLS) and the user's own noise floor from static images, and these commands, as `k-dic --help` lists them:
+  and PLS) and the user's own noise floor from static images, and these commands among the 22 that `k-dic --help` lists:
   - `k-dic advise` (`kdic.advise`): noise, l10%, MEI and VSG predicted from the equivalent-kernel theory, and a
     recommended subset size;
   - `k-dic analyse` (`kdic.analyse`): the full-field engine (seeding, guide, dense points; single or incremental
